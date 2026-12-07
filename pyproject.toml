@@ -12,7 +12,7 @@ dependencies = [
     "dash-bootstrap-components==2.0.4",
     "dash-iconify==0.1.2",
     "dash-mantine-components==3.0.0",
-    "dash[compress]==4.5.1",
+    "dash[compress]==4.5.2",
     "gunicorn==27.0.1",
     "pandas==3.1.1",
     "loguru==0.8.0",
