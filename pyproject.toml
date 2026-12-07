@@ -22,7 +22,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pip-audit==2.10.1",
-    "playwright==1.65.2",
+    "playwright==1.65.3",
     "pytest==9.2.0",
 ]
 
