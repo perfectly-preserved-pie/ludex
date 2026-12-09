@@ -162,6 +162,7 @@ app = LudexDash(
         },
     ],
     external_stylesheets=[dbc.themes.BOOTSTRAP],
+    health_endpoint="health",
     pages_folder="games",
     suppress_callback_exceptions=True,  # tree lives in page layout, not top-level
     title="Ludex",
