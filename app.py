@@ -372,12 +372,18 @@ dmc.pre_render_color_scheme()
 
 
 @dash.hooks.index()
-def add_document_language(app_index: str) -> str:
-    """Declare the document language after Mantine decorates the HTML tag."""
+def add_document_metadata(app_index: str) -> str:
+    """Add the language and home-screen metadata to Dash's document."""
 
     app_index = app_index.replace(
         "<html data-mantine-color-scheme=",
         '<html lang="en" data-mantine-color-scheme=',
+        1,
+    )
+    app_index = app_index.replace(
+        "</head>",
+        '<link rel="apple-touch-icon" href="/assets/favicon/apple-touch-icon.png">'
+        '<link rel="manifest" href="/assets/favicon/site.webmanifest"></head>',
         1,
     )
     if has_request_context() and request.path == XENOSAGA_PATH:
