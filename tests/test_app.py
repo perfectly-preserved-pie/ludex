@@ -55,7 +55,7 @@ def test_social_card_in_initial_html(client, path, title):
     response = client.get(path + "?utm_source=imessage", base_url="https://proxy.example", headers={"User-Agent": "facebookexternalhit/1.1"})
     head = HeadParser()
     head.feed(response.text.split("</head>", 1)[0])
-    image = "https://games.automateordie.dev/assets/social-preview.png"
+    image = "https://games.automateordie.dev/assets/social-preview.png?v=2"
     assert head.canonicals == [f"https://games.automateordie.dev{path}"]
     assert head.metas["og:url"] == head.metas["twitter:url"] == head.canonicals
     assert head.metas["og:title"] == head.metas["twitter:title"] == [title]

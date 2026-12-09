@@ -12,7 +12,7 @@ SITE_DESCRIPTION = "Game databases, calculators and reference pages for Xenosaga
 PROJECT_URL = "https://github.com/perfectly-preserved-pie/ludex"
 CONTACT_EMAIL = "hey@automateordie.dev"
 PROJECT_INFO_PATH = "/about"
-SOCIAL_IMAGE_URL = f"{SITE_ORIGIN}/assets/social-preview.png"
+SOCIAL_IMAGE_URL = f"{SITE_ORIGIN}/assets/social-preview.png?v=2"
 SOCIAL_IMAGE_ALT = "Ludex — Game databases, calculators and reference pages. Xenosaga and Clair Obscur: Expedition 33."
 
 PAGE_GUIDANCE = {
