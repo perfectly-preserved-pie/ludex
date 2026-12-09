@@ -157,7 +157,7 @@ app = LudexDash(
             "async": "async",
         },
         {
-            "src": "/analytics/script.js?siteId=e3a15c8436e3",
+            "src": "/analytics/script.js?siteId=63c3e597eb6d",
             "defer": "defer",
         },
     ],
