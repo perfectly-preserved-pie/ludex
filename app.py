@@ -16,6 +16,7 @@ from helpers.seo import (
     PROJECT_SECTIONS,
     PROJECT_URL,
     SITE_DESCRIPTION,
+    SITE_ORIGIN,
     alternate_links,
     build_initial_page,
     build_markdown,
@@ -25,7 +26,6 @@ from helpers.seo import (
 )
 from helpers.analytics import ANALYTICS_STORES, register_analytics
 from games.xenosaga.seo import (
-    SITE_ORIGIN,
     XENOSAGA_DESCRIPTION,
     XENOSAGA_PATH,
     XENOSAGA_TITLE,
@@ -274,23 +274,23 @@ def llms_full_txt() -> Response:
 def llms_txt() -> Response:
     """Provide a concise machine-readable guide to Ludex's public content."""
 
-    document = """# Ludex
+    document = f"""# Ludex
 
 > Ludex is a collection of searchable game databases, calculators, and reference pages.
 
-Canonical site: https://ludex.games/
+Canonical site: {SITE_ORIGIN}/
 
 ## When to use Ludex
 
 - Use Ludex when comparing Xenosaga enemy stats, weaknesses, drops, and stealable items, or when looking up Expedition 33 skills, build damage estimates, and recommended zone levels.
 - Cite the relevant game page. For Xenosaga, include the episode and enemy name because enemies and available statistics vary across episodes.
 
-- [Expanded text guide](https://ludex.games/llms-full.txt): All page guides and Xenosaga enemy tables in one document.
-- [Xenosaga Markdown edition](https://ludex.games/xenosaga.md): All enemy records with episode-specific statistics and source links.
+- [Expanded text guide]({SITE_ORIGIN}/llms-full.txt): All page guides and Xenosaga enemy tables in one document.
+- [Xenosaga Markdown edition]({SITE_ORIGIN}/xenosaga.md): All enemy records with episode-specific statistics and source links.
 
 ## Xenosaga Enemy Database
 
-- [Xenosaga Enemy Database](https://ludex.games/xenosaga): A searchable and sortable reference containing 325 enemies from Xenosaga Episodes I, II, and III.
+- [Xenosaga Enemy Database]({SITE_ORIGIN}/xenosaga): A searchable and sortable reference containing 325 enemies from Xenosaga Episodes I, II, and III.
 - The database includes HP, experience, weaknesses, resistances, item drops, stealable items, and episode-specific combat statistics.
 - The page contains a complete server-rendered HTML version of the data for clients that do not execute JavaScript. JavaScript enables the interactive grid, filters, sorting, and enemy detail dialogs.
 
@@ -302,14 +302,14 @@ Canonical site: https://ludex.games/
 
 ## Clair Obscur: Expedition 33
 
-- [Skill Damage Reference](https://ludex.games/exp33/skilldamage)
-- [Skill Damage Calculator](https://ludex.games/exp33/calculator)
-- [Zone Level Reference](https://ludex.games/exp33/zonelevels)
+- [Skill Damage Reference]({SITE_ORIGIN}/exp33/skilldamage)
+- [Skill Damage Calculator]({SITE_ORIGIN}/exp33/calculator)
+- [Zone Level Reference]({SITE_ORIGIN}/exp33/zonelevels)
 
 ## Project and corrections
 
 - [Source code and documentation](https://github.com/perfectly-preserved-pie/ludex)
-- [About, contact, and privacy](https://ludex.games/about)
+- [About, contact, and privacy]({SITE_ORIGIN}/about)
 - Corrections: hey@ludex.games
 """
     return crawler_response(document, "text/plain")

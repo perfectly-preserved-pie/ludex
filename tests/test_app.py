@@ -20,7 +20,7 @@ def test_pages_serve_react19(client, path):
 
 def test_xenosaga_has_crawlable_data_and_canonical_metadata(client):
     response = client.get("/xenosaga")
-    assert '<link rel="canonical" href="https://ludex.games/xenosaga"' in response.text
+    assert '<link rel="canonical" href="https://games.automateordie.dev/xenosaga"' in response.text
     assert response.text.count('<th scope="row">') == 325
     assert 'property="og:title"' in response.text
     redirect = client.get("/xenosaga/?search=gnosis")
@@ -55,8 +55,8 @@ def test_social_card_in_initial_html(client, path, title):
     response = client.get(path + "?utm_source=imessage", base_url="https://proxy.example", headers={"User-Agent": "facebookexternalhit/1.1"})
     head = HeadParser()
     head.feed(response.text.split("</head>", 1)[0])
-    image = "https://ludex.games/assets/social-preview.png"
-    assert head.canonicals == [f"https://ludex.games{path}"]
+    image = "https://games.automateordie.dev/assets/social-preview.png"
+    assert head.canonicals == [f"https://games.automateordie.dev{path}"]
     assert head.metas["og:url"] == head.metas["twitter:url"] == head.canonicals
     assert head.metas["og:title"] == head.metas["twitter:title"] == [title]
     assert head.metas["og:image"] == head.metas["twitter:image"] == [image]
@@ -79,7 +79,7 @@ def test_sitemap_matches_registered_pages(client, dash_app):
     response = client.get("/sitemap.xml")
     document = ElementTree.fromstring(response.data)
     locations = {element.text for element in document.findall("{*}url/{*}loc")}
-    assert locations == {f"https://ludex.games{page['path']}" for page in page_registry.values()}
+    assert locations == {f"https://games.automateordie.dev{page['path']}" for page in page_registry.values()}
     assert response.headers["X-Content-Type-Options"] == "nosniff"
 
 
@@ -89,8 +89,8 @@ def test_crawler_resources(client, path, content_type):
     assert response.status_code == 200
     assert response.mimetype == content_type
     expected_line = {
-        "/robots.txt": "Sitemap: https://ludex.games/sitemap.xml",
-        "/llms.txt": "Canonical site: https://ludex.games/",
+        "/robots.txt": "Sitemap: https://games.automateordie.dev/sitemap.xml",
+        "/llms.txt": "Canonical site: https://games.automateordie.dev/",
     }[path]
     assert expected_line in response.text.splitlines()
 
@@ -201,14 +201,14 @@ def test_public_pages_advertise_reachable_markdown_companions(client):
         structured_data = re.search(r'<script type="application/ld\+json">(.*?)</script>', response.text)
         graph = json.loads(structured_data.group(1))["@graph"]
         web_page = next(node for node in graph if node["@type"] == "WebPage")
-        assert web_page["url"] == f"https://ludex.games{path}"
+        assert web_page["url"] == f"https://games.automateordie.dev{path}"
         assert '<link rel="alternate" type="text/plain" href="/llms.txt">' in response.text
-        assert f'<link rel="alternate" type="text/markdown" href="https://ludex.games{mirror}">' in response.text
-        assert f'<https://ludex.games{mirror}>; rel="alternate"; type="text/markdown"' in response.headers.getlist("Link")
+        assert f'<link rel="alternate" type="text/markdown" href="https://games.automateordie.dev{mirror}">' in response.text
+        assert f'<https://games.automateordie.dev{mirror}>; rel="alternate"; type="text/markdown"' in response.headers.getlist("Link")
         companion = client.get(mirror)
         assert companion.status_code == 200
         assert companion.mimetype == "text/markdown"
-        assert companion.headers["Link"] == f'<https://ludex.games{path}>; rel="canonical"'
+        assert companion.headers["Link"] == f'<https://games.automateordie.dev{path}>; rel="canonical"'
         assert page["description"] in companion.text
 
 
@@ -226,10 +226,10 @@ def test_xenosaga_markdown_publishes_the_complete_dataset(client):
     html = client.get("/xenosaga").text
     structured_data = re.search(r'<script type="application/ld\+json">(.*?)</script>', html)
     dataset = next(node for node in json.loads(structured_data.group(1))["@graph"] if node["@type"] == "Dataset")
-    assert dataset["distribution"]["contentUrl"] == "https://ludex.games/xenosaga.md"
+    assert dataset["distribution"]["contentUrl"] == "https://games.automateordie.dev/xenosaga.md"
     manifest = client.get("/llms.txt").text
-    assert "https://ludex.games/llms-full.txt" in manifest
-    assert "https://ludex.games/xenosaga.md" in manifest
+    assert "https://games.automateordie.dev/llms-full.txt" in manifest
+    assert "https://games.automateordie.dev/xenosaga.md" in manifest
 
 
 def test_unknown_pages_and_discovery_files_have_real_404s(client):
@@ -259,8 +259,8 @@ def test_crawler_preferences_and_source_dates(client, monkeypatch):
         entry.findtext("{*}loc"): entry.findtext("{*}lastmod")
         for entry in document.findall("{*}url")
     }
-    assert dates["https://ludex.games/xenosaga"] == "2026-11-20"
-    assert dates["https://ludex.games/"] is None
+    assert dates["https://games.automateordie.dev/xenosaga"] == "2026-11-20"
+    assert dates["https://games.automateordie.dev/"] is None
 
 
 def test_home_links_to_crawlable_project_information(client):

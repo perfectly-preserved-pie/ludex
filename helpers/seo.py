@@ -7,7 +7,7 @@ from datetime import date
 from html import escape
 
 
-SITE_ORIGIN = "https://ludex.games"
+SITE_ORIGIN = "https://games.automateordie.dev"
 SITE_DESCRIPTION = "Game databases, calculators and reference pages for Xenosaga and Clair Obscur: Expedition 33."
 PROJECT_URL = "https://github.com/perfectly-preserved-pie/ludex"
 CONTACT_EMAIL = "hey@ludex.games"

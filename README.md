@@ -112,4 +112,4 @@ uv run --frozen pytest -q --run-geo -m geo
 ```
 
 Pytest starts the local server. For an on-demand audit of the deployed site,
-run `npx --yes open-geo@0.1.7 audit https://ludex.games/xenosaga`.
+run `npx --yes open-geo@0.1.7 audit https://games.automateordie.dev/xenosaga`.

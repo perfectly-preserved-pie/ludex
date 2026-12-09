@@ -1,6 +1,6 @@
 import { audit } from "@agentmarkup/audit";
 
-const canonicalOrigin = "https://ludex.games";
+const canonicalOrigin = "https://games.automateordie.dev";
 const [, , port, path] = process.argv;
 if (!/^\d+$/.test(port ?? "") || Number(port) < 1 || Number(port) > 65535 || !path?.startsWith("/")) {
   throw new Error("Usage: node scripts/audit_local.mjs <loopback port> <public page path>");
