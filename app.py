@@ -310,7 +310,7 @@ Canonical site: {SITE_ORIGIN}/
 
 - [Source code and documentation](https://github.com/perfectly-preserved-pie/ludex)
 - [About, contact, and privacy]({SITE_ORIGIN}/about)
-- Corrections: hey@ludex.games
+- Corrections: hey@automateordie.dev
 """
     return crawler_response(document, "text/plain")
 
@@ -467,8 +467,8 @@ def home_layout() -> dbc.Container:
                                         [
                                             DashIconify(icon="streamline-color:send-email"),
                                             html.A(
-                                                "hey@ludex.games",
-                                                href="mailto:hey@ludex.games",
+                                                "hey@automateordie.dev",
+                                                href="mailto:hey@automateordie.dev",
                                                 target="_blank",
                                             ),
                                         ],

@@ -48,8 +48,8 @@ def build_title_card(title: str, subtitle: str = "For those who come after.") ->
                         [
                             DashIconify(icon="streamline-color:send-email"),
                             html.A(
-                                "hey@ludex.games",
-                                href="mailto:hey@ludex.games",
+                                "hey@automateordie.dev",
+                                href="mailto:hey@automateordie.dev",
                                 target="_blank",
                             ),
                         ],

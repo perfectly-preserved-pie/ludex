@@ -10,7 +10,7 @@ from html import escape
 SITE_ORIGIN = "https://games.automateordie.dev"
 SITE_DESCRIPTION = "Game databases, calculators and reference pages for Xenosaga and Clair Obscur: Expedition 33."
 PROJECT_URL = "https://github.com/perfectly-preserved-pie/ludex"
-CONTACT_EMAIL = "hey@ludex.games"
+CONTACT_EMAIL = "hey@automateordie.dev"
 PROJECT_INFO_PATH = "/about"
 SOCIAL_IMAGE_URL = f"{SITE_ORIGIN}/assets/social-preview.png"
 SOCIAL_IMAGE_ALT = "Ludex — Game databases, calculators and reference pages. Xenosaga and Clair Obscur: Expedition 33."

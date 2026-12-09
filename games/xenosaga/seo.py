@@ -166,7 +166,7 @@ def build_xenosaga_static_html() -> str:
         f"<ul>{source_links}</ul>"
         '<p><a href="https://github.com/perfectly-preserved-pie/ludex/tree/main/'
         'games/xenosaga">View the database code and documentation on GitHub</a> or '
-        '<a href="mailto:hey@ludex.games">report a correction</a>.</p>'
+        '<a href="mailto:hey@automateordie.dev">report a correction</a>.</p>'
         "</section>"
         "</article>"
         "</main>"
@@ -204,7 +204,7 @@ def build_xenosaga_markdown_details() -> str:
         "data was transcribed manually. Xenoseries Wiki item lists supplement item effect descriptions.",
         "",
         "[Source code and documentation](https://github.com/perfectly-preserved-pie/ludex/tree/main/games/xenosaga) · "
-        "[Report a correction](mailto:hey@ludex.games)",
+        "[Report a correction](mailto:hey@automateordie.dev)",
         "",
     ])
     return "\n".join(lines)
