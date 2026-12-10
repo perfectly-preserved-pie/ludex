@@ -27,9 +27,11 @@ from helpers.seo import (
 from helpers.analytics import ANALYTICS_STORES, register_analytics
 from games.xenosaga.seo import (
     XENOSAGA_DESCRIPTION,
+    XENOSAGA_LICENSE_PATH,
     XENOSAGA_PATH,
     XENOSAGA_TITLE,
     build_xenosaga_head_metadata,
+    build_xenosaga_license_html,
     build_xenosaga_static_html,
     build_xenosaga_markdown_details,
     xenosaga_dataset_entity,
@@ -192,6 +194,11 @@ def crawler_response(body: str, mimetype: str) -> Response:
     response.headers["Cache-Control"] = "public, max-age=3600"
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
+
+
+@app.server.get(XENOSAGA_LICENSE_PATH)
+def xenosaga_license() -> Response:
+    return crawler_response(build_xenosaga_license_html(), "text/html")
 
 
 @app.server.get("/robots.txt")

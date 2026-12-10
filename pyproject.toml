@@ -4,7 +4,8 @@ version = "0.2.0"
 description = "Game databases, tables, and grids for whatever game I happen to be obssessed with."
 requires-python = ">=3.13"
 #authors = ["Test <w/e@example.com>"]
-license = {text = "MIT"}
+license = "CC-BY-NC-4.0"
+license-files = ["LICENSE.md"]
 
 # runtime dependencies
 dependencies = [

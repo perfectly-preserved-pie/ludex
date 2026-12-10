@@ -21,6 +21,7 @@ from games.xenosaga.helpers import (
 )
 from games.xenosaga.seo import (
     XENOSAGA_DESCRIPTION,
+    XENOSAGA_LICENSE_PATH,
     XENOSAGA_SOCIAL_IMAGE_URL,
     XENOSAGA_TITLE,
 )
@@ -170,6 +171,7 @@ layout = html.Div(
             className="mb-3",
         ),
         grid,
+        html.P(html.A("Dataset license", href=XENOSAGA_LICENSE_PATH), className="mt-3"),
         modal,
     ]
 )

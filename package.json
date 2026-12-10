@@ -1,5 +1,6 @@
 {
   "name": "ludex-crawler-audit",
+  "license": "CC-BY-NC-4.0",
   "private": true,
   "engines": {
     "node": ">=20"

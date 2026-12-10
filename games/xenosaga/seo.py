@@ -18,6 +18,7 @@ from helpers.seo import (
 
 XENOSAGA_PATH = "/xenosaga"
 XENOSAGA_URL = f"{SITE_ORIGIN}{XENOSAGA_PATH}"
+XENOSAGA_LICENSE_PATH = f"{XENOSAGA_PATH}/license"
 XENOSAGA_TITLE = "Xenosaga Enemy Database: Stats, Weaknesses & Drops | Ludex"
 XENOSAGA_DESCRIPTION = (
     "Search all 325 enemies from Xenosaga Episodes I, II and III. Compare HP, "
@@ -154,7 +155,8 @@ def build_xenosaga_static_html() -> str:
         "column filters when JavaScript is available.</p>"
         "<nav aria-label=\"Xenosaga episode index\"><h2>Choose an episode</h2>"
         f"<ul>{episode_links}</ul></nav>"
-        '<p><a href="/">Ludex home</a> · <a href="/xenosaga.md">Markdown edition</a></p>'
+        '<p><a href="/">Ludex home</a> · <a href="/xenosaga.md">Markdown edition</a> · '
+        f'<a href="{XENOSAGA_LICENSE_PATH}">Dataset license</a></p>'
         "</header>"
         f"{''.join(episode_tables)}"
         '<section id="sources" class="card card-body">'
@@ -203,6 +205,8 @@ def build_xenosaga_markdown_details() -> str:
         "Episode I and III data were extracted and checked programmatically. Episode II "
         "data was transcribed manually. Xenoseries Wiki item lists supplement item effect descriptions.",
         "",
+        f"[Dataset license]({SITE_ORIGIN}{XENOSAGA_LICENSE_PATH})",
+        "",
         "[Source code and documentation](https://github.com/perfectly-preserved-pie/ludex/tree/main/games/xenosaga) · "
         "[Report a correction](mailto:hey@automateordie.dev)",
         "",
@@ -219,6 +223,7 @@ def xenosaga_dataset_entity() -> dict:
         "name": "Xenosaga Enemy Database",
         "description": XENOSAGA_DESCRIPTION,
         "url": XENOSAGA_URL,
+        "license": f"{SITE_ORIGIN}{XENOSAGA_LICENSE_PATH}",
         "creator": {"@id": f"{SITE_ORIGIN}/#publisher"},
         "isBasedOn": [episode["source_url"] for episode in EPISODES],
         "distribution": {
@@ -234,6 +239,41 @@ def xenosaga_dataset_entity() -> dict:
             "Xenosaga item drops",
         ],
     }
+
+
+def build_xenosaga_license_html() -> str:
+    """Publish the license and its scope for the Xenosaga dataset."""
+
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Xenosaga Dataset License | Ludex</title>
+  <link rel="canonical" href="{SITE_ORIGIN}{XENOSAGA_LICENSE_PATH}">
+</head>
+<body>
+  <main>
+    <h1>Xenosaga Dataset License</h1>
+    <p>Ludex licenses its original contributions to the Xenosaga Enemy Database,
+      including any rights Ludex holds in the compilation, under
+      <a href="https://creativecommons.org/licenses/by-nc/4.0/">Creative Commons
+      Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)</a>.</p>
+    <p>You may share or adapt the licensed material for noncommercial purposes.
+      Credit Ludex, link to the <a href="{XENOSAGA_URL}">Xenosaga Enemy Database</a>
+      and the license, and indicate any changes. To request commercial
+      permission for Ludex's contributions, email
+      <a href="mailto:hey@automateordie.dev">hey@automateordie.dev</a>.</p>
+    <h2>Third-party material</h2>
+    <p>The license excludes third-party material, including any material from
+      the GameFAQs and IGN enemy guides, Xenoseries Wiki item lists, and the
+      Xenosaga games. That material remains subject to the applicable terms of
+      its respective rights holders. See the
+      <a href="{XENOSAGA_URL}.md">Markdown edition</a> for source links.</p>
+  </main>
+</body>
+</html>
+"""
 
 
 def build_xenosaga_json_ld() -> str:

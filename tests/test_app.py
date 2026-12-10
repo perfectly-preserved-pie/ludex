@@ -227,6 +227,15 @@ def test_xenosaga_markdown_publishes_the_complete_dataset(client):
     structured_data = re.search(r'<script type="application/ld\+json">(.*?)</script>', html)
     dataset = next(node for node in json.loads(structured_data.group(1))["@graph"] if node["@type"] == "Dataset")
     assert dataset["distribution"]["contentUrl"] == "https://games.automateordie.dev/xenosaga.md"
+    license_path = "/xenosaga/license"
+    assert dataset["license"] == f"https://games.automateordie.dev{license_path}"
+    assert f'href="{license_path}"' in html
+    assert dataset["license"] in mirror
+    assert dataset["license"] in client.get("/").text
+    license_page = client.get(license_path)
+    assert license_page.status_code == 200
+    assert license_page.mimetype == "text/html"
+    assert "https://creativecommons.org/licenses/by-nc/4.0/" in license_page.text
     manifest = client.get("/llms.txt").text
     assert "https://games.automateordie.dev/llms-full.txt" in manifest
     assert "https://games.automateordie.dev/xenosaga.md" in manifest

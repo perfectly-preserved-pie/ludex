@@ -97,6 +97,12 @@ Once registered, the home tree in `app.py` will automatically group the page und
 - Game URLs are namespaced by game, for example `/exp33/skilldamage`.
 - Game-specific documentation lives in [Expedition 33 calculator README](games/expedition33/calculator/README.md) and [Xenosaga README](games/xenosaga/readme.md).
 
+## License
+
+Ludex's original code and content are licensed under CC BY-NC 4.0.
+See [LICENSE.md](LICENSE.md) for attribution, commercial permission, and
+third-party exclusions.
+
 ## Crawler regression checks
 
 GitHub Actions runs AgentMarkup against the local app on pull requests and
