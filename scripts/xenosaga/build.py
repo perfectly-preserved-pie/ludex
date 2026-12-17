@@ -510,6 +510,37 @@ def build(db, ep):
     ), issues
 
 
+def entry_pins(db, ep, rooms):
+    if ep == 1:
+        return
+    disc = f"x{ep}d1"
+    method = "runtime.jumpPos" if ep == 3 else "runtime.jumpCF"
+    positions = {
+        scene: json.loads(data)["markers"]
+        for scene, data in db.execute(
+            "select scene,data from scene join terrain using(disc,model) where disc=?", (disc,)
+        )
+    }
+    for source, args in db.execute(
+        "select scene,args from instruction where disc=? and method=? and args is not null order by scene,offset",
+        (disc, method),
+    ):
+        values = json.loads(args)
+        if len(values) < (3 if ep == 3 else 2):
+            continue
+        destination, marker = values[1:3] if ep == 3 else values[:2]
+        target = str(destination).zfill(4)
+        if target not in rooms or source == target or marker is None or marker <= 0:
+            continue
+        if ep == 2 and source not in rooms[target]["links"]:
+            # Episode II also uses jumpCF for event and story warps.
+            continue
+        point = positions.get(target, {}).get(str(marker))
+        pin = ["Entry", source, point]
+        if point and pin not in rooms[target]["pins"]:
+            rooms[target]["pins"].append(pin)
+
+
 def publish(db, ep, g, issues):
     rooms = g["rooms"]
     catalog = g["sources"]
@@ -532,27 +563,12 @@ def publish(db, ep, g, issues):
         )
     if ep == 3:
         useful.add("2420")
+    entry_pins(db, ep, rooms)
     for s, r in rooms.items():
         for link in set(r["links"]) - rooms.keys():
             issues.append((s, link, "unresolved transition"))
         r["links"] = [t for t in r["links"] if t in rooms]
         points = [p for loop in r["loops"] for p in loop]
-        if ep == 2:
-            for target in r["links"]:
-                for (marker,) in db.execute(
-                    "select json_extract(args,'$[1]') from instruction where disc='x2d1' and scene=? and method='runtime.jumpCF' and json_extract(args,'$[0]')=?",
-                    (target, int(s)),
-                ):
-                    if not marker:
-                        continue
-                    pos = db.execute(
-                        "select data from terrain where disc='x2d1' and model=?",
-                        (r["model"],),
-                    ).fetchone()
-                    point = json.loads(pos[0])["markers"].get(str(marker)) if pos else None
-                    pin = ["Entry", target, point]
-                    if point and pin not in r["pins"]:
-                        r["pins"].append(pin)
         if not points:
             r["pins"] = []
             continue
@@ -591,6 +607,8 @@ def publish(db, ep, g, issues):
         if s not in useful:
             r["loops"] = []
             r["pins"] = []
+        else:
+            r["pins"] = [pin for pin in r["pins"] if pin[0] not in {"Entry", "Exit"} or pin[1] in g["rooms"]]
     print(
         ep,
         len(g["items"]),

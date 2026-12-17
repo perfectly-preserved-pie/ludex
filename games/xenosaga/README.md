@@ -52,6 +52,12 @@ The guide keeps the Item Finder route at `/xenosaga/items`. Start with
 [Chapter 4](/xenosaga/items?episode=3&view=chapter&chapter=4).
 Use `episode=1` or `episode=2` for the earlier games.
 
+Room maps label script-supported entrances **In**, exits **Out**, and
+shared doorways **In/Out**. Match each label to the connected room in
+the route list. Unpositioned routes remain in the list. Episode II has
+positioned arrivals where a return transition identifies the marker.
+Episode III has positioned jump points and destination entry markers.
+
 Use `view=character` to browse character stats and progression. Episode I
 includes tech attacks and Ether evolution, Episode II includes Double Tech
 partners and Stock, and Episode III includes ability levels and starting

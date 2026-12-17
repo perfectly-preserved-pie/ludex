@@ -167,3 +167,16 @@
 .xs-reference-detail dd {
   margin: 0;
 }
+
+.xs-map-routes {
+  margin-block: .7rem;
+}
+
+.xs-map-routes h3 {
+  font-size: 1rem;
+}
+
+.xs-map-routes ul {
+  margin-bottom: .5rem;
+  padding-inline-start: 1.25rem;
+}

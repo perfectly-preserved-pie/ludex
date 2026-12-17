@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from games.xenosaga.guide import GAMES, direction, state
+from games.xenosaga.guide import GAMES, direction, room_routes, room_waypoints, state
 
 
 def test_guide_references_and_bounds():
@@ -27,9 +27,15 @@ def test_clearing_matches_previous_schematic_and_shared_stock():
     room = game["rooms"]["2410"]
     assert room["loops"] == old["outlines"]
     assert {tuple(p["point"]) for p in old["pins"]} == {
-        tuple(p) for kind, _, p in room["pins"] if kind != "Exit"
+        tuple(p) for kind, _, p in room["pins"] if kind not in {"Entry", "Exit"}
     }
     assert set(room["links"]) == {"2420", "2480"}
+    assert room_waypoints("3", "2410") == [
+        ("Door", (21.16, 20.35), "In/Out 1", [("Enter from or exit to", "2420")]),
+        ("Door", (-45.47, 24.53), "In/Out 2", [("Enter from or exit to", "2480")]),
+    ]
+    assert any(marker is None for marker, _, _ in room_routes("1", "0140"))
+    assert any("Enter from" == label for _, label, _ in room_routes("2", "1020"))
     assert "west" in direction("3", "2410-75")
     assert game["sources"]["2410-75"]["item"] == "es_disk:13"
     assert game["sources"]["2460-reward-item:54"]["quantity"] == 3

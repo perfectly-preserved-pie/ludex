@@ -19,6 +19,8 @@ from games.xenosaga.guide import (
     state,
     reference_options,
     reference_sections,
+    room_routes,
+    room_waypoints,
     title,
     url,
     value,
@@ -31,7 +33,8 @@ PINS = {
     "Shop": ("square", "#f29c88", "Shop"),
     "Save": ("triangle-up", "#8fcbff", "Save point"),
     "Exit": ("triangle-right", "#fff4dc", "Exits"),
-    "Entry": ("triangle-left", "#fff4dc", "Entrances"),
+    "Entry": ("triangle-left", "#9ce7d4", "Entrances"),
+    "Door": ("diamond-open", "#fff4dc", "Entrances and exits"),
 }
 FILTERS = ["Field pickups", "Shops", "Enemy drops", "Steals"]
 MUTED = "xs3-finder-muted"
@@ -81,31 +84,38 @@ def figure(ep, scene, item=None, done=()):
             showlegend=False,
             hoverinfo="skip",
         )
+    pins = [(kind, uid, point, "", "") for kind, uid, point in room["pins"] if kind not in {"Entry", "Exit"}]
+    pins.extend(
+        (kind, "", point, marker, " · ".join(f"{label} {title(ep, target)}" for label, target in routes))
+        for kind, point, marker, routes in room_waypoints(ep, scene)
+    )
     for kind, (symbol, color, label) in PINS.items():
         dots = []
-        for k, uid, p in room["pins"]:
+        for k, uid, p, marker, route_name in pins:
             if kind != k or not p:
                 continue
             row = g["sources"].get(uid, {})
             name = g["items"][row["item"]][0] if row else label
-            if k in ("Exit", "Entry"):
-                name = title(ep, uid)
+            if marker:
+                name = route_name
             selected = bool(item and row.get("item") == item)
             number = str(ids.index(uid) + 1) if uid in ids else ""
-            text = name if selected else "✓" if uid in done else number
+            text = marker or (name if selected else "✓" if uid in done else number)
             dots.append((p[0], p[1], name, uid, text, selected, uid in done))
         if not dots:
             continue
         x, y, names, keys, labels, active, checked = zip(*dots)
+        navigation = kind in {"Entry", "Exit", "Door"}
         fig.add_scatter(
             x=x,
             y=y,
             name=label,
             mode="markers+text",
+            cliponaxis=not navigation,
             customdata=list(zip(keys, names)),
             text=labels,
-            textposition=["top right" if a else "middle center" for a in active],
-            textfont={"size": 12, "color": ["#fff4dc" if a else "#11231e" for a in active]},
+            textposition=["top right" if a or navigation else "middle center" for a in active],
+            textfont={"size": 12, "color": ["#fff4dc" if a or navigation else "#11231e" for a in active]},
             marker=dict(
                 symbol=symbol,
                 color=["#82968d" if c else color for c in checked],
@@ -129,6 +139,32 @@ def figure(ep, scene, item=None, done=()):
     return fig
 
 
+def route_list(ep, scene):
+    rows = room_routes(ep, scene)
+    if not rows:
+        return None
+    return html.Div(
+        [
+            html.H3("Entrances and exits"),
+            html.Ul(
+                [
+                    html.Li(
+                        [
+                            html.Strong(f"{marker} · ") if marker else None,
+                            label + " ",
+                            link(title(ep, target), ep, "area", room=target)
+                            if target in GAMES[ep]["by_room"]
+                            else location(ep, target),
+                        ]
+                    )
+                    for marker, label, target in rows
+                ]
+            ),
+        ],
+        className="xs-map-routes",
+    )
+
+
 def panel(ep, scene):
     r = GAMES[ep]["rooms"][scene]
     notes = []
@@ -144,7 +180,6 @@ def panel(ep, scene):
             )
         else:
             notes.append("No verified outline for this room. Use the checklist and nearby rooms below.")
-    connections = [link(title(ep, t), ep, "area", room=t) for t in r["links"] if t in GAMES[ep]["by_room"]]
     return html.Section(
         [
             html.H2("Old Miltia Forest" if scene == "2410" and ep == "3" else r["area"]),
@@ -159,7 +194,7 @@ def panel(ep, scene):
             if field_ids(GAMES[ep], scene) and r["pins"]
             else None,
             *[html.P(n, className=MUTED) for n in notes],
-            html.Div(["Possible routes · ", *connections], className="xs-links") if connections else None,
+            route_list(ep, scene),
             html.Details(
                 [
                     html.Summary("Map evidence"),
@@ -343,7 +378,11 @@ def find_item_sources(item, method, ep):
         result,
         figure(ep, scene, item),
         location(ep, scene),
-        [html.P(note, className=MUTED), link("Open room checklist →", ep, "area", room=scene)],
+        [
+            html.P(note, className=MUTED),
+            route_list(ep, scene),
+            link("Open room checklist →", ep, "area", room=scene),
+        ],
         False,
     )
 

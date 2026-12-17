@@ -324,6 +324,8 @@ def test_trilogy_room_checklist_and_chapter(page, live_url, width):
 def test_trilogy_room_navigation_and_item_link(page, live_url):
     page.set_viewport_size({"width": 390, "height": 860})
     page.goto(live_url + "/xenosaga/items?episode=3&view=area&room=2410")
+    expect(page.locator("#xs-room-map").get_by_text("In/Out 1", exact=True)).to_be_visible()
+    expect(page.get_by_role("heading", name="Entrances and exits")).to_be_visible()
     page.get_by_text("Shop stock · Chapter 4", exact=False).click()
     expect(page.get_by_text("Stock source", exact=True).first).to_be_visible()
     page.get_by_role("link", name="Forest path").click()

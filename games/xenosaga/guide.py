@@ -87,6 +87,45 @@ def location(ep, s):
     return GAMES[ep]["rooms"][s]["area"] + " · " + title(ep, s)
 
 
+ROUTE_LABELS = {"Door": "Enter from or exit to", "Entry": "Enter from", "Exit": "Exit to"}
+
+
+def room_waypoints(ep, scene):
+    """Assign one map label to each position, even when several routes share it."""
+    room = GAMES[ep]["rooms"][scene]
+    points = defaultdict(lambda: defaultdict(set))
+    for kind, target, point in room["pins"]:
+        if kind in {"Entry", "Exit"} and point is not None:
+            points[tuple(point)][target].add(kind)
+    waypoints = []
+    for number, (point, destinations) in enumerate(points.items(), 1):
+        kinds = set().union(*destinations.values())
+        kind = "Door" if len(kinds) == 2 else next(iter(kinds))
+        prefix = {"Door": "In/Out", "Entry": "In", "Exit": "Out"}[kind]
+        routes = [
+            (ROUTE_LABELS["Door" if len(modes) == 2 else next(iter(modes))], target)
+            for target, modes in destinations.items()
+        ]
+        waypoints.append((kind, point, f"{prefix} {number}", routes))
+    return waypoints
+
+
+def room_routes(ep, scene):
+    game = GAMES[ep]
+    rows = [
+        (marker, label, target)
+        for _, _, marker, routes in room_waypoints(ep, scene)
+        for label, target in routes
+    ]
+    mapped_exits = {target for _, label, target in rows if label != "Enter from"}
+    rows.extend(
+        (None, "Route out · exact position unknown", target)
+        for target in game["rooms"][scene]["links"]
+        if target not in mapped_exits
+    )
+    return rows
+
+
 def direction(ep, uid):
     g = GAMES[ep]
     r = g["sources"][uid]
@@ -308,11 +347,17 @@ def initial_html(params):
             out.append(f"<li>{escape(label)} · {value_html}</li>")
         out.append("</ul></details>")
     if view == "area":
-        nearby = [t for t in g["rooms"][room]["links"] if t in g["by_room"]]
-        out.append(
-            " · ".join(
-                f'<a href="{escape(url(ep, view, room=t))}">{escape(location(ep, t))}</a>' for t in nearby
-            )
-        )
+        routes = room_routes(ep, room)
+        if routes:
+            out.append("<h3>Entrances and exits</h3><ul>")
+            for marker, label, target in routes:
+                text = f"{marker} · {label}" if marker else label
+                name = location(ep, target)
+                if target in g["by_room"]:
+                    name = f'<a href="{escape(url(ep, view, room=target))}">{escape(name)}</a>'
+                else:
+                    name = escape(name)
+                out.append(f"<li>{escape(text)} {name}</li>")
+            out.append("</ul>")
     out.append("</section>")
     return "".join(out)
