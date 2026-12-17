@@ -26,11 +26,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.13'
-
       - name: Set up uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
@@ -77,6 +72,12 @@ jobs:
         id: sitemap
         run: echo "lastmod=$(python3 scripts/sitemap_lastmod.py)" >> "$GITHUB_OUTPUT"
 
+      - name: Read Python version for Docker
+        id: python
+        run: |
+          version=$(python3 scripts/python_version.py)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -100,7 +101,9 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          build-args: SITE_PAGE_LASTMOD=${{ steps.sitemap.outputs.lastmod }}
+          build-args: |
+            PYTHON_VERSION=${{ steps.python.outputs.version }}
+            SITE_PAGE_LASTMOD=${{ steps.sitemap.outputs.lastmod }}
           tags: |
             strayingfromthepath/ludex:latest
           push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}

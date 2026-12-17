@@ -1,13 +1,14 @@
-FROM dhi.io/python:3.13-sfw-dev AS builder
+ARG PYTHON_VERSION
+FROM dhi.io/python:${PYTHON_VERSION}-sfw-dev AS builder
 COPY --from=dhi.io/uv:0.13-dev /usr/local/bin/uv /usr/local/bin/uv
 
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev --no-python-downloads
 
 COPY . /app
 
-FROM dhi.io/python:3.13 AS runtime
+FROM dhi.io/python:${PYTHON_VERSION} AS runtime
 WORKDIR /app
 
 # Copy the whole prepared app tree including its permsissions from the builder stage

@@ -68,10 +68,12 @@ uv run gunicorn -b 0.0.0.0:8080 --workers=4 --preload app:server
 
 ## Running With Docker
 
-Build the image:
+Build the image using the Python version pinned in `pyproject.toml`. Reading
+the pin requires Python 3.11 or later on the host.
 
 ```bash
-docker build -t ludex .
+python_version=$(python3 scripts/python_version.py) &&
+  docker build --build-arg "PYTHON_VERSION=$python_version" -t ludex .
 ```
 
 Run the container:
