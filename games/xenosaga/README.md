@@ -76,6 +76,15 @@ details in the enemy database link to this view when the episode and name
 match the disc exports. Encounter room links currently come from Episode
 III field scripts and cover the rooms already published in the field guide.
 
+The Abilities and Enemy loot menu entries open episode-specific comparison
+grids. Search across the grid or filter individual columns. Select an ability
+name or a loot row’s **Details** button to see its popup. Use **Copy row link** in a popup to share the selected record. Ability
+links from character pages open the corresponding popup. Sort or filter EP
+as a number. Boost Stock, Stock and E.S. energy have separate columns
+where the data includes them. The grids enable AG Grid
+Enterprise and use Set Filters for ability type, element, and acquisition
+method. Set `AGGRID_ENTERPRISE` to the deployment's license key.
+
 `guide.py` reads `data/guide.json.gz` for the initial HTML and the Dash
 callbacks in `item_finder.py`. The app needs no archive, extractor or database
 connection for this guide. Area checkmarks persist in the browser by episode

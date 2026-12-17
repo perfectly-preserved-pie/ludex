@@ -8,11 +8,13 @@ import plotly.graph_objects as go
 from dash import Input, Output, State, callback, dcc, html, register_page
 from dash.exceptions import PreventUpdate
 
+from games.xenosaga.comparison_grid import comparison_grid
 from games.xenosaga.guide import (
     GAMES,
     PATH,
     REFERENCE_VIEWS,
     ability_facts,
+    ability_key,
     item_facts,
     VIEW_NAMES,
     direction,
@@ -707,8 +709,13 @@ def reference_entry(ep, view, target, label, detail, href, key=None):
 
 
 def reference_view(ep, view, params):
+    if view == "ability":
+        return [comparison_grid(ep, view, ability_key(ep, params.get("ability")))]
+    if view == "enemy" and (params.get("loot") or not params.get("enemy")):
+        return [comparison_grid(ep, view, params.get("loot"))]
     key, name, note, sections = reference_sections(ep, view, params)
     return [
+        link(f"Compare {VIEW_NAMES[view].lower()}", ep, view) if view == "enemy" else None,
         dcc.Store(id="xs-reference-view", data=view),
         dmc.Select(
             id="xs-reference",

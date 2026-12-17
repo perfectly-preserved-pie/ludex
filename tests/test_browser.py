@@ -38,7 +38,8 @@ def test_home_tree_navigation_and_theme(page, live_url):
         ("Room Maps", "?episode=1&view=area", "Woglinde"),
         ("Chapter Guide", "?episode=1&view=chapter", "Woglinde"),
         ("Characters", "?episode=1&view=character", "Shion"),
-        ("Enemy loot", "?episode=1&view=enemy", "Possible encounter rooms"),
+        ("Enemy loot", "?episode=1&view=enemy", "Compare enemy loot"),
+        ("Abilities", "?episode=1&view=ability", "Compare abilities"),
     ],
 )
 def test_home_xenosaga_reference_menu(page, live_url, label, destination, heading):
@@ -407,7 +408,7 @@ def test_trilogy_ability_and_item_disclosures(page, live_url):
     knuckle.focus()
     expect(page.get_by_role("tooltip")).to_contain_text("Strike")
     knuckle.press("Enter")
-    expect(page).to_have_url(re.compile(r"view=ability&ability=technique%3A13$"))
+    expect(page).to_have_url(re.compile(r"view=ability&ability=knuckle$"))
     expect(page.get_by_role("heading", name="Knuckle", exact=True)).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
@@ -421,3 +422,79 @@ def test_trilogy_ability_and_item_disclosures(page, live_url):
     expect(page.get_by_role("tooltip")).to_contain_text("Full HP recovery")
     potion.press("Enter")
     expect(page.get_by_role("heading", name="Med Kit L", exact=True)).to_be_visible()
+
+
+def test_xenosaga_comparison_grids(page, live_url):
+    page.set_viewport_size({"width": 390, "height": 850})
+    page.goto(live_url + "/xenosaga/items?episode=1&view=ability")
+    grid = page.locator("#xs-reference-grid")
+    search = page.get_by_label("Search all columns")
+    expect(grid.get_by_role("columnheader", name="EP", exact=True)).to_be_attached()
+    costs = page.evaluate("""async () => {
+        const api = await dash_ag_grid.getApiAsync('xs-reference-grid');
+        api.applyColumnState({state: [{colId: 'ep', sort: 'asc'}], defaultState: {sort: null}});
+        const values = [];
+        api.forEachNodeAfterFilterAndSort(({data}) => {
+            if (data?.ep != null) values.push(data.ep);
+        });
+        return values;
+    }""")
+    assert costs and costs == sorted(costs) and isinstance(costs[0], int)
+    search.fill("Cherry Bomb")
+    ability = grid.get_by_role("button", name="Details for Cherry Bomb", exact=True)
+    expect(ability).to_be_visible()
+    expect(ability).to_have_text("Cherry Bomb")
+    expect(grid.locator(".ag-cell[col-id='power']").first).to_have_text("18")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    ability.click()
+    modal = page.get_by_role("dialog")
+    expect(modal.get_by_role("heading", name="Cherry Bomb")).to_be_visible()
+    expect(modal.get_by_text("Fire", exact=True)).to_be_visible()
+    modal.get_by_role("button", name="Close", exact=True).click()
+    expect(search).to_have_value("Cherry Bomb")
+    expect(page).to_have_url(live_url + "/xenosaga/items?episode=1&view=ability")
+    search.fill("KO Guard")
+    grid.get_by_role("button", name="Details for KO Guard", exact=True).click()
+    expect(modal.get_by_text("Protects against instant KO effects.", exact=True)).to_be_visible()
+    expect(modal.get_by_role("link", name="Defibrillator Vest")).to_be_visible()
+    ability_share = modal.get_by_role("link", name="Link to this row").get_attribute("href")
+    assert ability_share.endswith("ability=ko-guard")
+    page.goto(live_url + ability_share)
+    expect(modal.get_by_role("heading", name="KO Guard")).to_be_visible()
+    modal.get_by_role("button", name="Close", exact=True).click()
+    expect(grid).to_be_visible()
+
+    page.goto(live_url + "/xenosaga/items?episode=3&view=enemy")
+    search = page.get_by_label("Search all columns")
+    search.fill("no-such-loot")
+    expect(grid.get_by_text("No records match your filters.")).to_be_visible()
+    search.fill("U-TIC Soldier A Med Kit L")
+    loot = grid.get_by_role("link", name="Med Kit L", exact=True).first
+    expect(loot).to_be_visible()
+    grid.get_by_role("button", name="Details for Med Kit L").first.click()
+    modal = page.get_by_role("dialog")
+    expect(modal.get_by_text("Full HP recovery", exact=True)).to_be_visible()
+    loot_share = modal.get_by_role("link", name="Link to this row").get_attribute("href")
+    assert "view=enemy&loot=" in loot_share
+    page.goto(live_url + loot_share)
+    expect(modal.get_by_role("heading", name="Med Kit L", exact=True)).to_be_visible()
+    expect(modal.get_by_text("Full HP recovery", exact=True)).to_be_visible()
+    modal.get_by_role("link", name="Open item page").click()
+    expect(page.get_by_role("heading", name="Med Kit L", exact=True)).to_be_visible()
+
+
+def test_xenosaga_ability_names_and_machine_defense(page, live_url):
+    page.goto(live_url + "/xenosaga/items?episode=2&view=ability")
+    page.get_by_label("Search all columns").fill("Ice Brand")
+    ice_brand = page.get_by_role("button", name="Details for Ice Brand", exact=True)
+    expect(ice_brand).to_have_count(1)
+    ice_brand.click()
+    modal = page.get_by_role("dialog")
+    expect(modal.get_by_text("110", exact=True)).to_be_visible()
+    expect(modal.get_by_text("Single enemy", exact=True)).to_be_visible()
+    modal.get_by_role("button", name="Close", exact=True).click()
+    page.get_by_role("link", name="Episode III", exact=True).click()
+    page.get_by_label("Search all columns").fill("2x Defense vs. M")
+    page.get_by_role("button", name="Details for 2x Defense vs. M", exact=True).click()
+    expect(modal.get_by_text("Damage from machine-type enemies", exact=True)).to_be_visible()
+    expect(modal.get_by_text("50% reduction", exact=True)).to_be_visible()

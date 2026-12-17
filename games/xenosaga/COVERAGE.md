@@ -36,7 +36,7 @@ Additional details count decoded facts, original effect summaries or related abi
 | Episode | Named abilities | Abilities with additional details | Named items | Items with additional details |
 |---|---:|---:|---:|---:|
 | 1 | 345 | 345 | 446 | 311 |
-| 2 | 445 | 361 | 221 | 85 |
-| 3 | 753 | 661 | 545 | 500 |
+| 2 | 190 | 190 | 221 | 72 |
+| 3 | 753 | 718 | 545 | 500 |
 
 Episode I skill and Ether summaries use the separate help tables and battle logic. Some item help entries resolve to flavor text or mechanics that the guide does not yet interpret. Episodes II and III expose descriptions in the exported tables. The guide extracts supported facts and keeps other entries on their decoded fields.

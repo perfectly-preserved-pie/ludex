@@ -2,6 +2,8 @@
 
 import gzip
 import json
+import re
+from unicodedata import normalize
 from collections import Counter, defaultdict
 from html import escape
 from pathlib import Path
@@ -36,7 +38,36 @@ ROOM_NAMES = {
         "2460": "Bird’s nest",
     },
 }
+
+
+def slugify(name):
+    ascii_name = normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", ascii_name).strip("-")
+
+
+def ability_slugs(abilities):
+    bases = {key: slugify(ability["name"]) or "ability" for key, ability in abilities.items()}
+    counts = Counter(bases.values())
+    used = {base for base, count in counts.items() if count == 1}
+    result = {}
+    for key in sorted(abilities):
+        base = bases[key]
+        if counts[base] == 1:
+            result[key] = base
+            continue
+        candidate = f"{base}-{slugify(abilities[key]['kind'])}"
+        if candidate in used:
+            candidate = f"{base}-{slugify(key)}"
+        while candidate in used:
+            candidate += "-entry"
+        used.add(candidate)
+        result[key] = candidate
+    return result
+
+
 for ep, game in GAMES.items():
+    game["ability_slugs"] = ability_slugs(game["abilities"])
+    game["ability_by_slug"] = {slug: key for key, slug in game["ability_slugs"].items()}
     game["by_room"] = defaultdict(list)
     game["by_item"] = defaultdict(list)
     game["enemy_loot"] = defaultdict(list)
@@ -55,7 +86,14 @@ for ep, game in GAMES.items():
 
 
 def url(ep, view, **params):
+    if view == "ability" and "ability" in params:
+        key = params["ability"]
+        params["ability"] = GAMES[ep]["ability_slugs"].get(key, key)
     return PATH + "?" + urlencode(dict(episode=ep, view=view, **params))
+
+
+def ability_key(ep, selected):
+    return GAMES[ep]["ability_by_slug"].get(selected, selected)
 
 
 def state(episode=DEFAULT_EPISODE, view="item", item=None, room=None, chapter=None, **kwargs):
@@ -219,6 +257,8 @@ def reference_sections(ep, view, params):
     g = GAMES[ep]
     options = reference_options(ep, view)
     key = params.get(view)
+    if view == "ability":
+        key = ability_key(ep, key)
     if key not in options:
         key = next(iter(options))
     sections = []
@@ -301,6 +341,43 @@ def reference_sections(ep, view, params):
 def initial_html(params):
     ep, view, item, room, step = state(**params)
     g = GAMES[ep]
+    from games.xenosaga.comparison import COMPARISON_VIEWS, comparison_index, comparison_rows
+
+    if view in COMPARISON_VIEWS and not params.get(view):
+        heading = "Compare abilities" if view == "ability" else "Compare enemy loot"
+        columns = (
+            ("name", "kind", "cost", "power") if view == "ability" else ("name", "enemy", "method", "rate")
+        )
+        headers = (
+            ("Ability", "Type", "Cost", "Power")
+            if view == "ability"
+            else ("Item", "Enemy", "Method", "Base chance")
+        )
+        rows = comparison_rows(ep, view)
+        selected = comparison_index(ep, view).get(params.get("loot")) if view == "enemy" else None
+        visible = rows[:25]
+        if selected:
+            visible = [selected, *(row for row in visible if row["id"] != selected["id"])]
+        out = [f'<section><h2>{heading}</h2><nav aria-label="Episodes">']
+        out.append(" · ".join(f'<a href="{escape(url(i, view))}">Episode {"I" * int(i)}</a>' for i in "123"))
+        out.append(
+            f"</nav><p>{len(rows):,} records. The interactive grid shows all rows.</p><table><thead><tr>"
+        )
+        out.extend(f'<th scope="col">{label}</th>' for label in headers)
+        out.append("</tr></thead><tbody>")
+        for row in visible:
+            out.append("<tr>")
+            for field in columns:
+                cell_value = row[field]
+                text = (
+                    "" if cell_value is None else f"{cell_value:g}%" if field == "rate" else str(cell_value)
+                )
+                href = row.get(f"{field}_url")
+                cell = f'<a href="{escape(href)}">{escape(text)}</a>' if href else escape(text)
+                out.append(f"<td>{cell}</td>")
+            out.append("</tr>")
+        out.append("</tbody></table></section>")
+        return "".join(out)
     if view in REFERENCE_VIEWS:
         _, name, note, sections = reference_sections(ep, view, params)
         links = [f'<a href="{escape(url(ep, v))}">{label}</a>' for v, label in VIEW_NAMES.items()]

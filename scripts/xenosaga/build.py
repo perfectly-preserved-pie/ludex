@@ -156,6 +156,7 @@ def build(db, ep):
     abilities = ability_catalog(ep, lambda path: table(ep, path), users)
     details = {}
     help_texts = item_help(SRC / "x1") if ep == 1 else {}
+    item_techniques = {r["id"]: r for r in table(ep, "battle/techniques")} if ep == 2 else {}
     rooms = {}
     sources = {}
     issues = []
@@ -198,7 +199,12 @@ def build(db, ep):
                 item = key(kind, row["id"])
                 items[item] = [name, label, row.get("price", "")]
                 detail = item_details(
-                    kind, row, abilities, users, help_texts.get((kind, row["id"], name.casefold()), "")
+                    kind,
+                    row,
+                    abilities,
+                    users,
+                    help_texts.get((kind, row["id"], name.casefold()), ""),
+                    item_techniques.get(row.get("technique", "0").split()[0]),
                 )
                 if detail["facts"] or detail["links"]:
                     details[item] = detail

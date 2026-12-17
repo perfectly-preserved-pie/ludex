@@ -87,7 +87,7 @@ def test_character_progression_and_enemy_loot_first_response(client):
 
 def test_ability_and_item_details_first_response(client):
     character = client.get("/xenosaga/items?episode=1&view=character&character=3").text
-    assert "Knuckle" in character and "ability=technique%3A13" in character
+    assert "Knuckle" in character and "ability=knuckle" in character
     assert "Damage attributes Strike" in character
     ability = client.get("/xenosaga/items?episode=3&view=ability&ability=special_attack%3A2").text
     assert "Lock Shot" in ability and "Base cost (Boost Stock)" in ability and "Seal Boost" in ability
@@ -123,3 +123,42 @@ def test_episode_one_separate_help_tables(client):
     assert "Adds a randomly selected item to your inventory." in prayer
     med_kit = client.get("/xenosaga/items?episode=1&item=item%3A1").text
     assert "Small HP recovery" in med_kit
+
+
+def test_comparison_indexes_include_numeric_values_and_detail_links(client):
+    abilities = client.get("/xenosaga/items?episode=1&view=ability").text
+    assert "Compare abilities" in abilities and "ability=" in abilities
+    loot = client.get("/xenosaga/items?episode=3&view=enemy").text
+    assert "Compare enemy loot" in loot and "Base chance" in loot and "item=" in loot
+
+
+def test_comparison_ep_cost_is_numeric():
+    from games.xenosaga.comparison import comparison_rows
+
+    episode1 = {row["name"]: row for row in comparison_rows("1", "ability") if row["kind"] == "Ether"}
+    assert episode1["Prayer"]["ep"] == 6
+    episode3 = {row["name"]: row for row in comparison_rows("3", "ability")}
+    assert episode3["Medica S"]["ep"] == 4
+    assert episode3["Lock Shot"]["ep"] is None and episode3["Lock Shot"]["boost"] == 2
+
+
+
+def test_ability_names_have_unique_share_urls():
+    from games.xenosaga.guide import ability_key, url
+
+    assert url("1", "ability", ability="technique:17").endswith("ability=cherry-bomb")
+    for ep, game in GAMES.items():
+        slugs = game["ability_slugs"]
+        assert len(set(slugs.values())) == len(game["abilities"])
+        assert all(ability_key(ep, slug) == key for key, slug in slugs.items())
+
+
+def test_episode_two_uses_named_abilities_and_joins_combat_records():
+    abilities = GAMES["2"]["abilities"]
+    assert all(not key.startswith("technique:") for key in abilities)
+    assert all(not row["name"].isdecimal() for row in abilities.values())
+    assert all(row["facts"] or row["note"] for row in abilities.values())
+    assert dict(abilities["ether:1"]["facts"])["EP cost"] == "2"
+    assert dict(abilities["ether:1"]["facts"])["Targets"] == "Single ally"
+    assert dict(abilities["double_tech:1"]["facts"])["Base power"] == "110"
+    assert "Kaiser Rifle" in abilities["ether:57"]["name"]
