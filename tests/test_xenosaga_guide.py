@@ -100,3 +100,11 @@ def test_ability_and_item_details_first_response(client):
         assert set(game["item_details"]) <= game["items"].keys()
         for detail in game["item_details"].values():
             assert set(detail["links"]) <= game["abilities"].keys()
+
+
+def test_equipment_uses_verified_roster_names(client):
+    episode1 = client.get("/xenosaga/items?episode=1&item=accessory%3A2").text
+    assert "chaos, Shion, Unidentified user, MOMO, Jr." in episode1
+    assert "Character 1, Character" not in episode1
+    episode3 = client.get("/xenosaga/items?episode=3&item=weapon%3A81").text
+    assert "Equipable by · Jr." in episode3

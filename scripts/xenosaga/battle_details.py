@@ -110,7 +110,23 @@ def readable(value):
     )
 
 
-def combat_facts(row):
+def equipment_users(ep, tables):
+    if ep == 1:
+        return {
+            f"character_{row['id']}": row["[name]"].strip()
+            for row in tables("battle/units")
+            if row["[name]"].strip()
+        }
+    if ep == 3:
+        return {
+            re.sub(r"[^a-z0-9 ]", "", row["name"].lower()).replace(" ", "_"): row["name"]
+            for row in tables("units/characters")
+            if row["name"] != "-"
+        }
+    return {}
+
+
+def combat_facts(row, users):
     facts = [[label, row[field]] for field, label in LABELS.items() if row.get(field) not in (None, "", "0")]
     for field, label in (
         ("target", "Targets"),
@@ -130,7 +146,11 @@ def combat_facts(row):
     if row.get("ep_cost") not in (None, "", "0"):
         facts.append(["EP cost", row["ep_cost"]])
     if row.get("characters"):
-        facts = [[label, readable(value) if label == "Equipable by" else value] for label, value in facts]
+        names = [users.get(flag, "Unidentified user") for flag in row["characters"].split("|")]
+        facts = [
+            [label, ", ".join(dict.fromkeys(names)) if label == "Equipable by" else value]
+            for label, value in facts
+        ]
     return facts
 
 
@@ -179,7 +199,7 @@ def effect_facts(description):
     return facts
 
 
-def ability_catalog(ep, tables):
+def ability_catalog(ep, tables, users):
     abilities = {}
     tables_by_kind = {
         kind: {row["id"]: row for row in tables(f"battle/{filename}")}
@@ -192,7 +212,7 @@ def ability_catalog(ep, tables):
             if not name or name in {"-", "0", "予備"} or name.startswith("Reserve"):
                 continue
             technique = techniques.get(row.get("technique", "0").split()[0], {})
-            facts = combat_facts(dict(technique, **row))
+            facts = combat_facts(dict(technique, **row), users)
             facts.extend(effect_facts(row.get("description", "")))
             note = ""
             if ep == 1 and kind == "ether":
@@ -224,8 +244,8 @@ def ability_catalog(ep, tables):
     return abilities
 
 
-def item_details(kind, row, abilities):
-    facts = combat_facts(row) + effect_facts(row.get("description", ""))
+def item_details(kind, row, abilities, users):
+    facts = combat_facts(row, users) + effect_facts(row.get("description", ""))
     if kind == "es_generator" and row.get("max_ep"):
         facts.append(["Max EN", row["max_ep"]])
     for i in range(1, 5):

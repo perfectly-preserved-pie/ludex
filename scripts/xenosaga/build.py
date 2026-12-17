@@ -8,7 +8,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from archive import ROOT
-from battle_details import ability_catalog, item_details
+from battle_details import ability_catalog, equipment_users, item_details
 from progression import progression
 from field import actors, encounter_codes, forest_stock
 
@@ -151,7 +151,8 @@ def build(db, ep):
     enemy = ["", "battle/enemy-rewards", "battle/enemies", "units/enemies"][ep]
     enemies = {int(r["id"]): r for r in table(ep, enemy)}
     items = {}
-    abilities = ability_catalog(ep, lambda path: table(ep, path))
+    users = equipment_users(ep, lambda path: table(ep, path))
+    abilities = ability_catalog(ep, lambda path: table(ep, path), users)
     details = {}
     rooms = {}
     sources = {}
@@ -194,7 +195,7 @@ def build(db, ep):
             if name and name not in ("-", "予備") and not name.endswith("Reserve"):
                 item = key(kind, row["id"])
                 items[item] = [name, label, row.get("price", "")]
-                detail = item_details(kind, row, abilities)
+                detail = item_details(kind, row, abilities, users)
                 if detail["facts"] or detail["links"]:
                     details[item] = detail
     if ep == 2:
