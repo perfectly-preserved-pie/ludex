@@ -677,7 +677,8 @@ def fact_list(facts):
         [
             html.Div([html.Dt(label), html.Dd(dcc.Link(value, href=href) if href else value)])
             for label, value, href in facts
-        ]
+        ],
+        className="xs-fact-grid",
     )
 
 
@@ -718,12 +719,14 @@ def reference_view(ep, view, params):
             allowDeselect=False,
         ),
         html.H2(name),
-        html.P(note, className=MUTED),
+        html.P(note) if note and view == "ability" else html.P(note, className=MUTED) if note else None,
         *[
             html.Section(
                 [
                     html.H3(title),
-                    html.Ul(
+                    fact_list(entries)
+                    if view == "ability" and section_index == 0
+                    else html.Ul(
                         [
                             reference_entry(ep, view, f"xs-preview-{section_index}-{index}", *entry)
                             for index, entry in enumerate(entries)
