@@ -34,11 +34,11 @@ def test_home_tree_navigation_and_theme(page, live_url):
 @pytest.mark.parametrize(
     ("label", "destination", "heading"),
     [
-        ("Item Finder", "", "D-Treasure I"),
-        ("Room Maps", "?episode=3&view=area", "Old Miltia Forest"),
-        ("Chapter Guide", "?episode=3&view=chapter", "Chapter 4"),
-        ("Characters", "?episode=3&view=character", "Shion"),
-        ("Enemy loot", "?episode=3&view=enemy", "Possible encounter rooms"),
+        ("Item Finder", "", "Drill Passport"),
+        ("Room Maps", "?episode=1&view=area", "Woglinde"),
+        ("Chapter Guide", "?episode=1&view=chapter", "Woglinde"),
+        ("Characters", "?episode=1&view=character", "Shion"),
+        ("Enemy loot", "?episode=1&view=enemy", "Possible encounter rooms"),
     ],
 )
 def test_home_xenosaga_reference_menu(page, live_url, label, destination, heading):

@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 with gzip.open(Path(__file__).with_name("data") / "guide.json.gz") as file:
     GAMES = json.load(file)
 PATH = "/xenosaga/items"
+DEFAULT_EPISODE = "1"
 VIEW_NAMES = {
     "item": "Item Finder",
     "area": "Room Maps",
@@ -57,8 +58,8 @@ def url(ep, view, **params):
     return PATH + "?" + urlencode(dict(episode=ep, view=view, **params))
 
 
-def state(episode="3", view="item", item=None, room=None, chapter=None, **kwargs):
-    ep = episode if episode in GAMES else "3"
+def state(episode=DEFAULT_EPISODE, view="item", item=None, room=None, chapter=None, **kwargs):
+    ep = episode if episode in GAMES else DEFAULT_EPISODE
     game = GAMES[ep]
     view = view if view in VIEW_NAMES else "item"
     first, scene, step = DEFAULTS[ep]

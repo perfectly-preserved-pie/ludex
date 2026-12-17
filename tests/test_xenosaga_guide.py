@@ -46,7 +46,7 @@ def test_clearing_matches_previous_schematic_and_shared_stock():
 
 
 def test_guide_first_response_and_spoilers(client):
-    assert "Drill Passport" in client.get("/xenosaga/items?episode=1").text
+    assert "Drill Passport" in client.get("/xenosaga/items").text
     assert "Power Shield" in client.get("/xenosaga/items?episode=2&view=area&room=1020").text
     chapter = client.get("/xenosaga/items?episode=3&view=chapter&chapter=4").text
     assert "D-Treasure I" in chapter and "west edge" in chapter

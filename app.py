@@ -25,7 +25,8 @@ from helpers.seo import (
     build_social_head_metadata,
 )
 from helpers.analytics import ANALYTICS_STORES, register_analytics
-from games.xenosaga.guide import PATH as GUIDE_PATH, VIEW_NAMES as GUIDE_VIEW_NAMES, initial_html as guide_html
+from games.xenosaga.guide import DEFAULT_EPISODE, PATH as GUIDE_PATH, VIEW_NAMES as GUIDE_VIEW_NAMES
+from games.xenosaga.guide import initial_html as guide_html
 from games.xenosaga.guide import url as guide_url
 from games.xenosaga.seo import (
     XENOSAGA_DESCRIPTION,
@@ -136,7 +137,7 @@ def build_games_tree() -> list[dict[str, Any]]:
         for page in sorted(pages, key=lambda p: p["name"]):
             if page["path"] == GUIDE_PATH:
                 children.extend(
-                    {"label": label, "value": GUIDE_PATH if view == "item" else guide_url("3", view)}
+                    {"label": label, "value": GUIDE_PATH if view == "item" else guide_url(DEFAULT_EPISODE, view)}
                     for view, label in GUIDE_VIEW_NAMES.items()
                 )
                 continue
