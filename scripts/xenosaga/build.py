@@ -54,18 +54,6 @@ NAMES = {
     "E3_ELS": "Elsa",
     "E3_DYU": "Durandal",
 }
-HINTS = {
-    "75": "Chest off the west edge of the clearing near the shop plate. Blast the bushes to open the hidden path.",
-    "79": "Break the first rock on the left as you follow the path east.",
-    "80": "Break the next rock on the left.",
-    "81": "Past the mech, clear the rock to the south and take the lower path.",
-    "82": "Near the first dog, blast through the west wall.",
-    "83": "Look on the ledge to the right of the path.",
-    "84": "Leave the branch supporting the chest intact. Target the other two and circle around. Re-enter if the chest falls.",
-    "85": "From the save point, go south and look behind the waterfalls.",
-    "86": "Follow the path east and break the rock beyond the chest.",
-    "279": "Head east after the scene and open the chest before the hidden path to the nest.",
-}
 CHAPTERS = {
     1: [
         "Woglinde",
@@ -120,13 +108,7 @@ CH3 = {
     "Abel’s Ark": 8,
     "Michtam": 9,
 }
-HISTORY = read_table(DATA / "episode3_field_pickups.csv")
-PLACES = {
-    r["scene"]: r["location"]
-    for r in HISTORY + read_table(DATA / "episode3_shop_locations.csv")
-    if "field map" not in r["location"]
-}
-NOTES = {(r["scene"], r["pickup_id"]): r["hint"] for r in HISTORY}
+ANNOTATIONS = json.loads(Path(__file__).with_name("annotations.json").read_text())
 SCANS = actors()
 ENCOUNTERS = encounter_codes()
 REWARDS = {
@@ -138,8 +120,7 @@ REWARDS = {
 
 def location(ep, scene, model):
     area = NAMES.get((model or "")[:6])
-    if ep == 3:
-        area = PLACES.get(scene, area)
+    area = ANNOTATIONS[str(ep)]["rooms"].get(scene, {}).get("location", area)
     if ep == 3 and model and model.startswith("E3_RAV"):
         area = "Labyrinthos"
     if ep == 2 and area and area.startswith("Second Miltia"):
@@ -376,7 +357,6 @@ def build(db, ep):
                         assert part == 8
                     point = geo.get("parts", {}).get(str(part))
                     ref += f" · part {part}"
-                hint = HINTS.get(str(num), NOTES.get((scene, str(num)), ""))
                 ref += f" · ActorScan {num}"
             elif ep == 2 and m == "runtime.setNumber" and len(a) >= 4 and a[1:3] == [8, 12]:
                 num = a[3]
@@ -438,6 +418,8 @@ def build(db, ep):
                         hint = "Break the object hiding the chest, then open it."
             else:
                 continue
+            hint = ANNOTATIONS[str(ep)]["rooms"].get(scene, {}).get("pickups", {}).get(str(num), hint)
+            hint = ANNOTATIONS[str(ep)].get("pickup_hints", {}).get(str(num), hint)
             uid = f"{scene}-{num}"
             if qty <= 0:
                 issues.append((scene, num, "zero quantity " + ref))

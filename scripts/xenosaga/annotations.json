@@ -1,0 +1,547 @@
+{
+  "1": {
+    "rooms": {}
+  },
+  "2": {
+    "rooms": {}
+  },
+  "3": {
+    "rooms": {
+      "1020": {
+        "location": "U.M.N. Control Center"
+      },
+      "1030": {
+        "location": "U.M.N. Control Center"
+      },
+      "1040": {
+        "location": "U.M.N. Control Center"
+      },
+      "1050": {
+        "location": "U.M.N. Control Center"
+      },
+      "1060": {
+        "location": "U.M.N. Control Center"
+      },
+      "1240": {
+        "location": "Fifth Jerusalem · Quincy’s Select Shop",
+        "shops": {
+          "1": {
+            "availability_note": "Chapter 2"
+          }
+        }
+      },
+      "1250": {
+        "location": "Fifth Jerusalem"
+      },
+      "1280": {
+        "location": "Fifth Jerusalem"
+      },
+      "1290": {
+        "pickups": {
+          "38": "Break objects inside Café Stream",
+          "39": "Break objects inside Café Stream",
+          "40": "Break objects inside Café Stream"
+        },
+        "location": "Fifth Jerusalem"
+      },
+      "1310": {
+        "location": "Fifth Jerusalem · Quincy’s Select Shop",
+        "shops": {
+          "1": {
+            "availability_note": "Chapter 2"
+          }
+        }
+      },
+      "1350": {
+        "location": "Fifth Jerusalem"
+      },
+      "1420": {
+        "location": "Elsa"
+      },
+      "1440": {
+        "location": "Elsa · Shop plate",
+        "shops": {
+          "3": {
+            "availability_note": "Chapter 3"
+          },
+          "7": {
+            "availability_note": "Story-dependent stock"
+          },
+          "10": {
+            "availability_note": "Story-dependent stock"
+          },
+          "11": {
+            "availability_note": "Story-dependent stock"
+          },
+          "16": {
+            "availability_note": "Story-dependent stock"
+          },
+          "17": {
+            "availability_note": "Story-dependent stock"
+          },
+          "18": {
+            "availability_note": "Story-dependent stock"
+          },
+          "20": {
+            "availability_note": "Story-dependent stock"
+          }
+        }
+      },
+      "1450": {
+        "location": "Elsa"
+      },
+      "1490": {
+        "location": "Elsa"
+      },
+      "1650": {
+        "location": "C.A.T. Testing Ground"
+      },
+      "1660": {
+        "location": "C.A.T. Testing Ground"
+      },
+      "1730": {
+        "location": "C.A.T. Testing Ground"
+      },
+      "1740": {
+        "location": "C.A.T. Testing Ground"
+      },
+      "1810": {
+        "location": "Floating Landmass",
+        "shops": {
+          "2": {
+            "availability_note": "Chapter 3"
+          }
+        }
+      },
+      "1820": {
+        "location": "Floating Landmass"
+      },
+      "1850": {
+        "location": "Floating Landmass"
+      },
+      "1860": {
+        "location": "Floating Landmass"
+      },
+      "1870": {
+        "location": "Floating Landmass"
+      },
+      "1890": {
+        "location": "Floating Landmass"
+      },
+      "1920": {
+        "location": "Floating Landmass"
+      },
+      "1930": {
+        "location": "Floating Landmass"
+      },
+      "1940": {
+        "location": "Floating Landmass"
+      },
+      "2000": {
+        "location": "Floating Landmass"
+      },
+      "2130": {
+        "location": "Floating Landmass · Ancient Temple"
+      },
+      "2160": {
+        "location": "Floating Landmass · Ancient Temple",
+        "shops": {
+          "4": {
+            "availability_note": "Floating Landmass visit"
+          }
+        }
+      },
+      "2170": {
+        "location": "Floating Landmass · Ancient Temple"
+      },
+      "2180": {
+        "location": "Floating Landmass · Ancient Temple"
+      },
+      "2190": {
+        "location": "Floating Landmass · Ancient Temple"
+      },
+      "2220": {
+        "location": "Floating Landmass · Ancient Temple"
+      },
+      "2230": {
+        "location": "Floating Landmass · Ancient Temple"
+      },
+      "2240": {
+        "location": "Floating Landmass · Ancient Temple"
+      },
+      "2270": {
+        "location": "Floating Landmass · Ancient Temple"
+      },
+      "2410": {
+        "pickups": {
+          "74": "Break the bushes west of where Shion starts",
+          "75": "Chest off the west edge of the clearing near the shop plate",
+          "76": "Break boxes by the mechanical door near the save point",
+          "77": "Break boxes by the mechanical door near the save point",
+          "78": "Break the bushes west of where Shion starts"
+        },
+        "location": "Old Miltia · Forest",
+        "shops": {
+          "5": {
+            "availability_note": "Chapter 4"
+          },
+          "22": {
+            "availability_note": ""
+          }
+        }
+      },
+      "2430": {
+        "location": "Old Miltia · Forest"
+      },
+      "2440": {
+        "location": "Old Miltia · Forest"
+      },
+      "2450": {
+        "location": "Old Miltia · Forest"
+      },
+      "2460": {
+        "location": "Old Miltia · Forest"
+      },
+      "2470": {
+        "location": "Old Miltia · Forest"
+      },
+      "2480": {
+        "location": "Old Miltia · Forest"
+      },
+      "2490": {
+        "location": "Old Miltia · Forest"
+      },
+      "2540": {
+        "location": "Old Miltia · Forest"
+      },
+      "2550": {
+        "location": "Old Miltia · Forest"
+      },
+      "2560": {
+        "location": "Old Miltia · Forest"
+      },
+      "2570": {
+        "location": "Old Miltia · Forest"
+      },
+      "2710": {
+        "location": "Dabrye Mine",
+        "shops": {
+          "6": {
+            "availability_note": ""
+          }
+        }
+      },
+      "2720": {
+        "location": "Dabrye Mine"
+      },
+      "2730": {
+        "location": "Dabrye Mine"
+      },
+      "2740": {
+        "location": "Dabrye Mine"
+      },
+      "2770": {
+        "location": "Dabrye Mine"
+      },
+      "2780": {
+        "location": "Dabrye Mine",
+        "shops": {
+          "6": {
+            "availability_note": ""
+          }
+        }
+      },
+      "2910": {
+        "location": "Old Miltia · Ice cream truck",
+        "shops": {
+          "9": {
+            "availability_note": "Available during the Old Miltia visit"
+          }
+        }
+      },
+      "2920": {
+        "location": "Old Miltia · City"
+      },
+      "2930": {
+        "location": "Old Miltia · City"
+      },
+      "2940": {
+        "location": "Old Miltia · City"
+      },
+      "2950": {
+        "location": "Old Miltia · City",
+        "shops": {
+          "14": {
+            "availability_note": ""
+          }
+        }
+      },
+      "2960": {
+        "location": "Old Miltia · City"
+      },
+      "2970": {
+        "location": "Old Miltia · City"
+      },
+      "2980": {
+        "location": "Old Miltia · City"
+      },
+      "2990": {
+        "location": "Old Miltia · City"
+      },
+      "3110": {
+        "location": "Old Miltia · Hospital"
+      },
+      "3111": {
+        "location": "Old Miltia · Hospital"
+      },
+      "3120": {
+        "location": "Old Miltia · Hospital"
+      },
+      "3130": {
+        "location": "Old Miltia · Hospital"
+      },
+      "3170": {
+        "location": "Old Miltia · Hospital"
+      },
+      "3180": {
+        "location": "Old Miltia · Hospital"
+      },
+      "3190": {
+        "location": "Old Miltia · Hospital"
+      },
+      "3210": {
+        "location": "Old Miltia · Hospital"
+      },
+      "3220": {
+        "location": "Old Miltia · Hospital"
+      },
+      "3230": {
+        "location": "Old Miltia · Hospital",
+        "shops": {
+          "15": {
+            "availability_note": ""
+          }
+        }
+      },
+      "3240": {
+        "location": "Old Miltia · Hospital"
+      },
+      "3241": {
+        "location": "Old Miltia · Hospital"
+      },
+      "3250": {
+        "location": "Old Miltia · Hospital"
+      },
+      "3251": {
+        "location": "Old Miltia · Hospital"
+      },
+      "3280": {
+        "location": "Old Miltia · Hospital"
+      },
+      "3330": {
+        "location": "Old Miltia · Hospital"
+      },
+      "3410": {
+        "location": "Labyrinthos"
+      },
+      "3420": {
+        "location": "Labyrinthos"
+      },
+      "3430": {
+        "location": "Labyrinthos",
+        "shops": {
+          "12": {
+            "availability_note": ""
+          }
+        }
+      },
+      "3450": {
+        "location": "Labyrinthos"
+      },
+      "3470": {
+        "location": "Labyrinthos"
+      },
+      "3480": {
+        "location": "Labyrinthos"
+      },
+      "3500": {
+        "location": "Labyrinthos"
+      },
+      "3510": {
+        "location": "Labyrinthos"
+      },
+      "3540": {
+        "location": "Labyrinthos"
+      },
+      "3550": {
+        "location": "Labyrinthos",
+        "shops": {
+          "21": {
+            "availability_note": ""
+          }
+        }
+      },
+      "3560": {
+        "location": "Labyrinthos"
+      },
+      "3570": {
+        "location": "Labyrinthos"
+      },
+      "3580": {
+        "location": "Labyrinthos"
+      },
+      "3590": {
+        "location": "Labyrinthos"
+      },
+      "3630": {
+        "location": "Labyrinthos"
+      },
+      "3730": {
+        "location": "Merkabah"
+      },
+      "3740": {
+        "location": "Merkabah"
+      },
+      "3750": {
+        "location": "Merkabah"
+      },
+      "3760": {
+        "location": "Merkabah"
+      },
+      "3770": {
+        "location": "Merkabah"
+      },
+      "3820": {
+        "location": "Durandal"
+      },
+      "3850": {
+        "location": "Durandal"
+      },
+      "3870": {
+        "location": "Durandal"
+      },
+      "3885": {
+        "location": "Durandal"
+      },
+      "3891": {
+        "location": "Durandal"
+      },
+      "4020": {
+        "location": "Abel’s Ark"
+      },
+      "4040": {
+        "location": "Abel’s Ark",
+        "shops": {
+          "17": {
+            "availability_note": ""
+          }
+        }
+      },
+      "4080": {
+        "location": "Abel’s Ark"
+      },
+      "4100": {
+        "location": "Abel’s Ark"
+      },
+      "4120": {
+        "location": "Abel’s Ark"
+      },
+      "4130": {
+        "location": "Abel’s Ark"
+      },
+      "4140": {
+        "location": "Abel’s Ark"
+      },
+      "4170": {
+        "location": "Abel’s Ark"
+      },
+      "4180": {
+        "location": "Abel’s Ark"
+      },
+      "4210": {
+        "location": "Abel’s Ark"
+      },
+      "4220": {
+        "location": "Abel’s Ark"
+      },
+      "4310": {
+        "location": "Michtam"
+      },
+      "4320": {
+        "location": "Michtam"
+      },
+      "4340": {
+        "location": "Michtam"
+      },
+      "4350": {
+        "location": "Michtam",
+        "shops": {
+          "18": {
+            "availability_note": ""
+          }
+        }
+      },
+      "4360": {
+        "location": "Michtam"
+      },
+      "4370": {
+        "location": "Michtam"
+      },
+      "4380": {
+        "location": "Michtam",
+        "shops": {
+          "18": {
+            "availability_note": ""
+          },
+          "20": {
+            "availability_note": ""
+          }
+        }
+      },
+      "4390": {
+        "location": "Michtam"
+      },
+      "4420": {
+        "location": "Michtam"
+      },
+      "4430": {
+        "location": "Michtam"
+      },
+      "4440": {
+        "location": "Michtam",
+        "shops": {
+          "19": {
+            "availability_note": ""
+          },
+          "20": {
+            "availability_note": ""
+          }
+        }
+      },
+      "4450": {
+        "location": "Michtam"
+      },
+      "4460": {
+        "location": "Michtam"
+      },
+      "4500": {
+        "location": "Michtam"
+      },
+      "4510": {
+        "location": "Michtam"
+      }
+    },
+    "pickup_hints": {
+      "75": "Chest off the west edge of the clearing near the shop plate. Blast the bushes to open the hidden path.",
+      "79": "Break the first rock on the left as you follow the path east.",
+      "80": "Break the next rock on the left.",
+      "81": "Past the mech, clear the rock to the south and take the lower path.",
+      "82": "Near the first dog, blast through the west wall.",
+      "83": "Look on the ledge to the right of the path.",
+      "84": "Leave the branch supporting the chest intact. Target the other two and circle around. Re-enter if the chest falls.",
+      "85": "From the save point, go south and look behind the waterfalls.",
+      "86": "Follow the path east and break the rock beyond the chest.",
+      "279": "Head east after the scene and open the chest before the hidden path to the nest."
+    }
+  }
+}

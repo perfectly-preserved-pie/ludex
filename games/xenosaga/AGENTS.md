@@ -20,19 +20,26 @@ The app reads `games/xenosaga/data/guide.json.gz` at import time. A clean
 checkout can run the guide and tests without the private archive. Never
 hand-edit the gzip or generated coverage report.
 
-### Why Episode III has extra files
+### Editorial annotations and test fixtures
 
-The original Item Finder covered Episode III. All three games now share
-one runtime file, `games/xenosaga/data/guide.json.gz`, keyed by `"1"`,
-`"2"` and `"3"`. Each disc's full CSV exports live privately in
-`.xenosaga/<disc>/export/{tables,text}/`. Episodes I and II need no
-matching copies of these earlier Item Finder files.
+All three games share one runtime file, `games/xenosaga/data/guide.json.gz`,
+keyed by `"1"`, `"2"` and `"3"`. Each disc's full CSV exports live privately
+in `.xenosaga/<disc>/export/{tables,text}/`.
 
-| File under `games/xenosaga/data/` | Current use |
-| --- | --- |
-| `episode3_field_pickups.csv` | Area names and pickup hints read by `build.py` |
-| `episode3_shop_locations.csv` | Shop location names read by `build.py` |
-| `episode3_forest_map.json` | Original outline and pin fixture for `tests/test_xenosaga_guide.py` |
+Edit `scripts/xenosaga/annotations.json` for scene location names and pickup
+directions. Its episode keys contain `rooms`, keyed by four-digit scene ID.
+A room can contain `location`, `pickups` keyed by pickup ID, and `shops`
+keyed by stock ID. Optional episode-level `pickup_hints` provide directions
+shared by that pickup ID across scenes and take precedence over room hints.
+Episodes I and II initially have empty room annotations and use extracted
+data and the existing model-name mappings.
+
+Shop `availability_note` values retain the earlier editorial notes for
+reference. The builder does not interpret those notes as verified story
+conditions. Keep availability logic and evidence in `build.py`.
+The original forest outline and pins live in
+`tests/fixtures/xenosaga/episode3_forest_map.json`. Keep this fixture
+independent of the generated guide so the test can detect geometry changes.
 
 Keep `scripts/build_xenosaga_item_sources.py` available. The trilogy
 builder imports its category definitions and CSV reader, even though

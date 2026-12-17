@@ -156,7 +156,7 @@ A stock or loot slot establishes the table contents. A script call or
 enemy model alone cannot establish access during a particular visit.
 Episode II has a shared drop and steal pool. The private unresolved rows
 include 54 out-of-range E.S. disk references from Episode III shops 23–25.
-The earlier Item Finder's field and shop CSVs supply location hints,
+The trilogy annotations in `scripts/xenosaga/annotations.json` supply location hints,
 and `scripts/build_xenosaga_item_sources.py` supplies category definitions
 and CSV parsing. See the Zohar references for
 [data tables](https://zohar.godsibb.net/docs/x3/tables) and
@@ -178,7 +178,7 @@ each entry of 2410. Inspect `.xenosaga/forest{1,2}.json`, logs and
 captures. These debug visits check scene loading and orientation.
 Individual interactions and a continuous route still need playtesting.
 The regression test compares the outline and original pins against
-`data/episode3_forest_map.json`.
+`tests/fixtures/xenosaga/episode3_forest_map.json`.
 
 Editorial directions and timing draw on the [forest walkthrough](https://xenosaga.fandom.com/wiki/Xenosaga_Walkthrough/Episode_III/Page_4),
 [Woglinde walkthrough](https://guides.flactem.com/xenosaga-episode-i/walkthrough/woglinde/),

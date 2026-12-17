@@ -23,7 +23,7 @@ def test_guide_references_and_bounds():
 
 def test_clearing_matches_previous_schematic_and_shared_stock():
     game = GAMES["3"]
-    old = json.loads(Path("games/xenosaga/data/episode3_forest_map.json").read_text())
+    old = json.loads(Path("tests/fixtures/xenosaga/episode3_forest_map.json").read_text())
     room = game["rooms"]["2410"]
     assert room["loops"] == old["outlines"]
     assert {tuple(p["point"]) for p in old["pins"]} == {
