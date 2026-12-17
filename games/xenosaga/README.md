@@ -64,8 +64,8 @@ partners and Stock, and Episode III includes ability levels and starting
 equipment. The builder reads the archived battle tables through
 `scripts/xenosaga/progression.py`.
 
-Expand an ability on a character page to see its known effects, costs or
-stats. The searchable `view=ability` reference includes named combat
+Hover over or focus an ability or loot link for a short preview.
+Open the link to see its full details. The searchable `view=ability` reference includes named combat
 records beyond the character lists. Use **Item details** on an item page
 to inspect equipment stats, recovery effects and related skills. The builder
 projects known mechanics and selected original explanations through

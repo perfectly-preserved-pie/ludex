@@ -25,7 +25,7 @@ from helpers.seo import (
     build_social_head_metadata,
 )
 from helpers.analytics import ANALYTICS_STORES, register_analytics
-from games.xenosaga.guide import PATH as GUIDE_PATH, TITLES as GUIDE_VIEWS, initial_html as guide_html
+from games.xenosaga.guide import PATH as GUIDE_PATH, VIEW_NAMES as GUIDE_VIEW_NAMES, initial_html as guide_html
 from games.xenosaga.guide import url as guide_url
 from games.xenosaga.seo import (
     XENOSAGA_DESCRIPTION,
@@ -134,17 +134,18 @@ def build_games_tree() -> list[dict[str, Any]]:
     for game, pages in sorted(games.items(), key=lambda kv: kv[0]):
         children: list[dict[str, Any]] = []
         for page in sorted(pages, key=lambda p: p["name"]):
+            if page["path"] == GUIDE_PATH:
+                children.extend(
+                    {"label": label, "value": GUIDE_PATH if view == "item" else guide_url("3", view)}
+                    for view, label in GUIDE_VIEW_NAMES.items()
+                )
+                continue
             children.append(
                 {
                     "label": page["name"],   # must be JSON-serializable (string)
                     "value": page["path"],   # leaf value = path we can navigate to
                 }
             )
-            if page["path"] == GUIDE_PATH:
-                children.extend(
-                    {"label": GUIDE_VIEWS[view], "value": guide_url("3", view)}
-                    for view in ("character", "ability", "enemy")
-                )
 
         items.append(
             {
@@ -318,7 +319,7 @@ Canonical site: {SITE_ORIGIN}/
 - [Episode II Enemy FAQ](https://www.ign.com/articles/2005/04/06/xenosaga-episode-ii-jenseits-von-gut-und-bose-enemy-faq-545281)
 - [Episode III Enemy FAQ](https://gamefaqs.gamespot.com/ps2/929933-xenosaga-episode-iii-also-sprach-zarathustra/faqs/45192)
 
-## Xenosaga Trilogy Field Guide
+## Xenosaga items, maps and progression
 
 - [Item Finder]({SITE_ORIGIN}/xenosaga/items) lists shops, prices, enemy drops, steals, field pickups and room checklists across all three episodes.
 

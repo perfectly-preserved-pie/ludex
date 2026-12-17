@@ -34,6 +34,9 @@ def test_home_tree_navigation_and_theme(page, live_url):
 @pytest.mark.parametrize(
     ("label", "destination", "heading"),
     [
+        ("Item Finder", "", "D-Treasure I"),
+        ("Room Maps", "?episode=3&view=area", "Old Miltia Forest"),
+        ("Chapter Guide", "?episode=3&view=chapter", "Chapter 4"),
         ("Characters", "?episode=3&view=character", "Shion"),
         ("Enemy loot", "?episode=3&view=enemy", "Possible encounter rooms"),
     ],
@@ -42,9 +45,10 @@ def test_home_xenosaga_reference_menu(page, live_url, label, destination, headin
     page.goto(live_url)
     page.locator("#games-tree").get_by_text(label, exact=True).click()
     expect(page).to_have_url(live_url + "/xenosaga/items" + destination)
+    expect(page.get_by_role("heading", level=1, name=f"Xenosaga {label}", exact=True)).to_be_visible()
     expect(page.get_by_role("heading", name=heading, exact=True)).to_be_visible()
     page.get_by_role("link", name="Home", exact=True).click()
-    page.locator("#games-tree").get_by_text("Trilogy field guide", exact=True).click()
+    page.locator("#games-tree").get_by_text("Item Finder", exact=True).click()
     expect(page).to_have_url(live_url + "/xenosaga/items")
 
 
@@ -252,12 +256,22 @@ def test_home_footer_links_to_project_information(page, live_url):
 
 def test_xenosaga_item_finder_filters_cards_and_highlights_map(page, live_url):
     page.goto(live_url + "/xenosaga")
-    page.get_by_role("link", name="Find Episode III item sources").click()
-    expect(page).to_have_url(live_url + "/xenosaga/items")
+    browse = page.locator("#xenosaga-browse")
+    expect(page.get_by_text("Trilogy room checklists", exact=True)).to_have_count(0)
+    browse.locator("summary").click()
+    expect(browse.get_by_role("link", name="Item Finder")).to_have_attribute("href", re.compile(r"episode=1"))
+    page.get_by_role("tab", name="Episode III", exact=True).click()
+    expect(page.locator("#xenosaga-grid .ag-row[row-id^='ep3:']").first).to_be_visible()
+    expect(browse.locator("a", has_text="Item Finder")).to_have_attribute("href", re.compile(r"episode=3"))
+    browse.locator("summary").click()
+    item_finder = browse.get_by_role("link", name="Item Finder")
+    item_finder.click()
+    expect(page).to_have_url(live_url + "/xenosaga/items?episode=3&view=item")
 
     expect(page.get_by_role("heading", name="D-Treasure I", exact=True)).to_be_visible()
     expect(page.get_by_text("Chest off the west edge of the clearing", exact=False)).to_be_visible()
     map_graph = page.locator("#xs3-finder-map")
+    expect(page.get_by_text("Source details", exact=True)).to_have_count(0)
     expect(map_graph.get_by_text("D-Treasure I", exact=True)).to_be_visible()
 
     item = page.get_by_role("combobox", name="Item", exact=True)
@@ -304,7 +318,11 @@ def test_trilogy_room_checklist_and_chapter(page, live_url, width):
     expect(check).to_be_checked()
     check.uncheck()
     expect(progress).to_contain_text("0 of 5")
-    page.get_by_role("link", name="By chapter").click()
+    picker = page.locator(".xs-tool-picker")
+    expect(picker.get_by_role("link", name="Chapter Guide")).to_be_hidden()
+    picker.locator("summary").press("Enter")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    picker.get_by_role("link", name="Chapter Guide", exact=True).click()
     expect(page.get_by_role("link", name="D-Treasure I")).to_be_visible()
     expect(page.locator("#xs-chapter-list")).not_to_contain_text("Michtam")
     page.locator("label", has_text="Show later locations").click()
@@ -315,7 +333,10 @@ def test_trilogy_room_checklist_and_chapter(page, live_url, width):
     expect(page.locator("#xs-chapter-list")).not_to_contain_text("D-Treasure I")
     page.get_by_role("link", name="Episode II", exact=True).click()
     expect(page.locator("#xs-chapter-list")).to_contain_text("Power Shield")
-    page.get_by_role("link", name="By area").click()
+    expect(picker.get_by_role("link", name="Room Maps")).to_be_hidden()
+    picker.locator("summary").click()
+    picker.get_by_role("link", name="Room Maps", exact=True).click()
+    expect(page.get_by_role("heading", name="Xenosaga Room Maps")).to_be_visible()
     expect(page.locator("#xs-check")).to_contain_text("Power Shield")
     page.get_by_role("link", name="Episode I", exact=True).click()
     expect(page.locator("#xs-check")).to_contain_text("Drill Passport")
@@ -327,7 +348,7 @@ def test_trilogy_room_navigation_and_item_link(page, live_url):
     expect(page.locator("#xs-room-map").get_by_text("In/Out 1", exact=True)).to_be_visible()
     expect(page.get_by_role("heading", name="Entrances and exits")).to_be_visible()
     page.get_by_text("Shop stock · Chapter 4", exact=False).click()
-    expect(page.get_by_text("Stock source", exact=True).first).to_be_visible()
+    expect(page.get_by_text("Stock source", exact=True)).to_have_count(0)
     page.get_by_role("link", name="Forest path").click()
     expect(page).to_have_url(re.compile("room=2420$"))
     page.get_by_role("link", name="Rocky path").click()
@@ -338,7 +359,7 @@ def test_trilogy_room_navigation_and_item_link(page, live_url):
     search.fill("shop clearing")
     page.get_by_role("option", name=re.compile("Shop clearing")).click()
     expect(page).to_have_url(re.compile("room=2410$"))
-    page.get_by_text("Item links and evidence").click()
+    page.get_by_text("Item links", exact=True).click()
     page.get_by_role("link", name="D-Treasure I", exact=True).click()
     expect(page.get_by_role("heading", name="D-Treasure I", exact=True)).to_be_visible()
     page.reload()
@@ -382,15 +403,21 @@ def test_trilogy_progression_and_enemy_rooms(page, live_url):
 def test_trilogy_ability_and_item_disclosures(page, live_url):
     page.set_viewport_size({"width": 390, "height": 850})
     page.goto(live_url + "/xenosaga/items?episode=1&view=character&character=3")
-    knuckle = page.locator("details").filter(has=page.locator("summary", has_text=re.compile("^Knuckle$")))
-    expect(knuckle.get_by_text("Damage attributes")).to_be_hidden()
-    knuckle.locator("summary").press("Enter")
-    expect(knuckle.get_by_text("Strike", exact=True)).to_be_visible()
-    knuckle.get_by_role("link", name="Open ability page").click()
+    knuckle = page.get_by_role("link", name="Knuckle", exact=True)
+    knuckle.focus()
+    expect(page.get_by_role("tooltip")).to_contain_text("Strike")
+    knuckle.press("Enter")
     expect(page).to_have_url(re.compile(r"view=ability&ability=technique%3A13$"))
     expect(page.get_by_role("heading", name="Knuckle", exact=True)).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
     page.goto(live_url + "/xenosaga/items?episode=2&view=item&item=item%3A1")
-    page.locator("summary", has_text=re.compile("^Item details$")).click()
+    expect(page.get_by_role("heading", name="Item details", exact=True)).to_be_visible()
     expect(page.get_by_text("25% of maximum HP", exact=True)).to_be_visible()
+
+    page.goto(live_url + "/xenosaga/items?episode=3&view=enemy&enemy=U-TIC+Soldier+A")
+    potion = page.get_by_role("link", name="Med Kit L", exact=True)
+    potion.focus()
+    expect(page.get_by_role("tooltip")).to_contain_text("Full HP recovery")
+    potion.press("Enter")
+    expect(page.get_by_role("heading", name="Med Kit L", exact=True)).to_be_visible()

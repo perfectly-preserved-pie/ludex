@@ -156,7 +156,7 @@ def build_xenosaga_static_html() -> str:
         "<nav aria-label=\"Xenosaga episode index\"><h2>Choose an episode</h2>"
         f"<ul>{episode_links}</ul></nav>"
         '<p><a href="/">Ludex home</a> · <a href="/xenosaga.md">Markdown edition</a> · '
-        '<a href="/xenosaga/items">Trilogy field guide</a> · '
+        '<a href="/xenosaga/items">Item Finder</a> · '
         f'<a href="{XENOSAGA_LICENSE_PATH}">Dataset license</a></p>'
         "</header>"
         f"{''.join(episode_tables)}"

@@ -20,6 +20,7 @@ from games.xenosaga.helpers import (
     normalize_grid_frame,
     style_episode_drop_columns,
 )
+from games.xenosaga.navigation import browse_menu
 from games.xenosaga.seo import (
     XENOSAGA_DESCRIPTION,
     XENOSAGA_LICENSE_PATH,
@@ -165,7 +166,7 @@ layout = html.Div(
         dcc.Markdown(
             "Select an episode tab and use the column filters to search, sort, and compare enemy stats."
         ),
-        html.P([dcc.Link("Find Episode III item sources", href="/xenosaga/items"), " · ", dcc.Link("Trilogy room checklists", href="/xenosaga/items?view=area")]),
+        html.Div(browse_menu("1", "database"), id="xenosaga-browse", className="d-flex mb-3"),
         dbc.Tabs(
             id="xenosaga-tabs",
             active_tab="ep1",
@@ -177,6 +178,12 @@ layout = html.Div(
         modal,
     ]
 )
+
+
+@callback(Output("xenosaga-browse", "children"), Input("xenosaga-tabs", "active_tab"))
+def update_browse_menu(active_tab):
+    episode = active_tab[-1] if active_tab in EPISODE_TABS else "1"
+    return browse_menu(episode, "database")
 
 
 @callback(

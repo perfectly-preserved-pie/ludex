@@ -10,10 +10,10 @@ from urllib.parse import urlencode
 with gzip.open(Path(__file__).with_name("data") / "guide.json.gz") as file:
     GAMES = json.load(file)
 PATH = "/xenosaga/items"
-TITLES = {
-    "item": "By item",
-    "area": "By area",
-    "chapter": "By chapter",
+VIEW_NAMES = {
+    "item": "Item Finder",
+    "area": "Room Maps",
+    "chapter": "Chapter Guide",
     "character": "Characters",
     "ability": "Abilities",
     "enemy": "Enemy loot",
@@ -60,7 +60,7 @@ def url(ep, view, **params):
 def state(episode="3", view="item", item=None, room=None, chapter=None, **kwargs):
     ep = episode if episode in GAMES else "3"
     game = GAMES[ep]
-    view = view if view in TITLES else "item"
+    view = view if view in VIEW_NAMES else "item"
     first, scene, step = DEFAULTS[ep]
     if str(chapter) in map(str, range(1, len(game["chapters"]) + 1)):
         step = int(chapter)
@@ -282,7 +282,7 @@ def reference_sections(ep, view, params):
             row = g["sources"][uid]
             method = "Drop or steal" if ep == "2" else row["method"]
             detail = " · ".join(filter(None, (method, value(ep, row))))
-            loot.append((g["items"][row["item"]][0], detail, url(ep, "item", item=row["item"])))
+            loot.append((g["items"][row["item"]][0], detail, url(ep, "item", item=row["item"]), row["item"]))
         sections.append(("Loot", loot or [("No loot recorded for this enemy.", "", None)]))
         note = "Room links come from field script references. Loot chances are base rates from the battle tables."
     return key, options[key], note, sections
@@ -293,7 +293,7 @@ def initial_html(params):
     g = GAMES[ep]
     if view in REFERENCE_VIEWS:
         _, name, note, sections = reference_sections(ep, view, params)
-        links = [f'<a href="{escape(url(ep, v))}">{label}</a>' for v, label in TITLES.items()]
+        links = [f'<a href="{escape(url(ep, v))}">{label}</a>' for v, label in VIEW_NAMES.items()]
         links.extend(f'<a href="{escape(url(i, view))}">Episode {"I" * int(i)}</a>' for i in "123")
         choices = reference_options(ep, view)
         options = " · ".join(
@@ -313,7 +313,7 @@ def initial_html(params):
                 out.append(f"<li>{entry} {escape(detail)}{extra}</li>")
             out.append("</ul>")
         out.append(
-            f"<details><summary>Browse {escape(TITLES[view].lower())}</summary>{options}</details></section>"
+            f"<details><summary>Browse {escape(VIEW_NAMES[view].lower())}</summary>{options}</details></section>"
         )
         return "".join(out)
     if view == "item":
@@ -325,10 +325,10 @@ def initial_html(params):
     else:
         name = g["chapters"][step - 1]
         keys = [k for k, r in g["sources"].items() if r.get("chapter") == step]
-    links = " · ".join(f'<a href="{escape(url(ep, k))}">{label}</a>' for k, label in TITLES.items())
+    links = " · ".join(f'<a href="{escape(url(ep, k))}">{label}</a>' for k, label in VIEW_NAMES.items())
     episodes = " · ".join(f'<a href="{escape(url(i, view))}">Episode {"I" * int(i)}</a>' for i in "123")
     out = [
-        f"<section><nav>{episodes}</nav><nav>{links}</nav><h2>{escape(name)}</h2><p>Episode {'I' * int(ep)} · {TITLES[view]}. Script references may depend on story progress.</p><ul>"
+        f"<section><nav>{episodes}</nav><nav>{links}</nav><h2>{escape(name)}</h2><p>Episode {'I' * int(ep)} · {VIEW_NAMES[view]}. Script references may depend on story progress.</p><ul>"
     ]
     for uid in keys:
         r = g["sources"][uid]
@@ -341,11 +341,11 @@ def initial_html(params):
         out.append("<li>No documented sources for this selection.</li>")
     out.append("</ul>")
     if view == "item":
-        out.append("<details><summary>Item details</summary><ul>")
+        out.append("<section><h3>Item details</h3><ul>")
         for label, fact, href in item_facts(ep, item):
             value_html = f'<a href="{escape(href)}">{escape(fact)}</a>' if href else escape(fact)
             out.append(f"<li>{escape(label)} · {value_html}</li>")
-        out.append("</ul></details>")
+        out.append("</ul></section>")
     if view == "area":
         routes = room_routes(ep, room)
         if routes:

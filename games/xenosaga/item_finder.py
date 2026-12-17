@@ -2,6 +2,7 @@
 
 from collections import Counter, defaultdict
 
+import dash_bootstrap_components as dbc
 import dash_mantine_components as dmc
 import plotly.graph_objects as go
 from dash import Input, Output, State, callback, dcc, html, register_page
@@ -13,7 +14,7 @@ from games.xenosaga.guide import (
     REFERENCE_VIEWS,
     ability_facts,
     item_facts,
-    TITLES,
+    VIEW_NAMES,
     direction,
     location,
     state,
@@ -25,6 +26,8 @@ from games.xenosaga.guide import (
     url,
     value,
 )
+
+from games.xenosaga.navigation import browse_menu
 
 PINS = {
     "Chest": ("diamond", "#f6c57b", "Chests"),
@@ -52,15 +55,6 @@ def group(row):
 
 def link(text, ep, view, **params):
     return dcc.Link(text, href=url(ep, view, **params))
-
-
-def details(ep, uid):
-    r = GAMES[ep]["sources"][uid]
-    discs = {"1": "SLUS-20469 · 1.0", "2": "SLUS-20892 / 21133 · 1.00", "3": "SLUS-21389 / 21417 · 1.00"}[ep]
-    return html.Details(
-        [html.Summary("Source details"), html.Small(f"{discs} · {r['item']} · {r['ref']}")],
-        className="xs-evidence",
-    )
 
 
 def field_ids(g, scene):
@@ -195,15 +189,6 @@ def panel(ep, scene):
             else None,
             *[html.P(n, className=MUTED) for n in notes],
             route_list(ep, scene),
-            html.Details(
-                [
-                    html.Summary("Map evidence"),
-                    html.Small(
-                        f"{r['model']} · scene {scene} · collision boundary and script markers. No floor labels verified."
-                    ),
-                ],
-                className="xs-evidence",
-            ),
         ],
         className="xs3-finder-map-panel",
     )
@@ -284,8 +269,8 @@ def find_item_sources(item, method, ep):
         html.P([cat, " · ", link("Link to this item", ep, "item", item=item)], className=MUTED),
     ]
     result.append(
-        html.Details(
-            [html.Summary("Item details"), fact_list(item_facts(ep, item))],
+        html.Section(
+            [html.H3("Item details"), fact_list(item_facts(ep, item))],
             className="xs-reference-detail",
         )
     )
@@ -294,7 +279,7 @@ def find_item_sources(item, method, ep):
     groups = defaultdict(list)
     scene = None
     mapped = False
-    other_stock = []
+    unlocated_stock = []
     for uid in g["by_item"].get(item, []):
         row = g["sources"][uid]
         s = row.get("scene")
@@ -308,7 +293,7 @@ def find_item_sources(item, method, ep):
             if not scene or pinned:
                 scene, mapped = s, pinned
         if not s and row.get("stock"):
-            other_stock.append(details(ep, uid))
+            unlocated_stock.append(row)
             continue
         place = g["rooms"][s]["area"] if s else row.get("enemy", "Location unverified")
         when = row.get("chapter")
@@ -341,7 +326,6 @@ def find_item_sources(item, method, ep):
                             )
                             if nearby
                             else None,
-                            details(ep, uid),
                         ],
                         className="xs3-finder-source-text",
                     ),
@@ -349,16 +333,19 @@ def find_item_sources(item, method, ep):
                 ]
             )
         )
-    if other_stock:
+    if unlocated_stock:
         groups["Shops"].append(
             html.Li(
-                html.Details(
-                    [
-                        html.Summary(f"Unlocated inventories ({len(other_stock)})"),
-                        html.P("These stock records have no verified vendor or opening time."),
-                        *other_stock,
-                    ]
-                )
+                [
+                    html.Div(
+                        [
+                            html.Strong("Shop location unknown"),
+                            html.Small("Vendor and opening time are unverified.", className=MUTED),
+                        ],
+                        className="xs3-finder-source-text",
+                    ),
+                    html.Span(value(ep, unlocated_stock[0]), className="xs3-finder-source-value"),
+                ]
             )
         )
     result.extend(
@@ -440,9 +427,6 @@ def stock_list(ep, keys):
                 [
                     html.Summary(f"Shop stock · {label} · {len(goods)} items"),
                     html.Ul([line(k) for k in goods]),
-                    html.Details(
-                        [html.Summary("Stock source"), html.Small(first["ref"])], className="xs-evidence"
-                    ),
                 ],
                 className="xs-stock xs3-finder-source-card",
             )
@@ -522,21 +506,20 @@ def area_view(ep, scene):
                         ),
                         html.Details(
                             [
-                                html.Summary("Item links and evidence"),
-                                *[
-                                    html.Div(
-                                        [
+                                html.Summary("Item links"),
+                                html.Ul(
+                                    [
+                                        html.Li(
                                             link(
                                                 g["items"][g["sources"][k]["item"]][0],
                                                 ep,
                                                 "item",
                                                 item=g["sources"][k]["item"],
-                                            ),
-                                            details(ep, k),
-                                        ]
-                                    )
-                                    for k in keys
-                                ],
+                                            )
+                                        )
+                                        for k in keys
+                                    ]
+                                ),
                             ]
                         )
                         if keys
@@ -698,27 +681,27 @@ def fact_list(facts):
     )
 
 
-def reference_entry(ep, label, detail, href, *ability):
-    if ability and ability[0] in GAMES[ep]["abilities"]:
-        record = GAMES[ep]["abilities"][ability[0]]
-        facts = ability_facts(ep, ability[0])
-        body = [
-            html.P(record["note"]) if record["note"] else None,
-            fact_list(facts) if facts else html.P("Further battle details are unavailable."),
-            dcc.Link("Open ability page", href=href),
-        ]
-        content = html.Details(
-            [
-                html.Summary([html.Strong(label), html.Small(detail, className=MUTED) if detail else None]),
-                *body,
-            ],
-            className="xs-reference-detail",
+def reference_entry(ep, view, target, label, detail, href, key=None):
+    preview = []
+    if key and view == "character" and key in GAMES[ep]["abilities"]:
+        ability = GAMES[ep]["abilities"][key]
+        preview = [ability["note"], *(f"{label} · {value}" for label, value, _ in ability_facts(ep, key))]
+    elif key and view == "enemy":
+        preview = [f"{label} · {value}" for label, value, _ in item_facts(ep, key) if label != "Category"]
+
+    content = [dcc.Link(label, href=href, id=target) if href else html.Strong(label)]
+    preview = [line for line in preview if line][:4]
+    if href and preview:
+        content.append(
+            dbc.Tooltip(
+                [html.Div(line) for line in preview],
+                target=target,
+                trigger="hover focus",
+                className="xenosaga-item-tooltip",
+            )
         )
-    else:
-        content = [
-            dcc.Link(label, href=href) if href else html.Strong(label),
-            html.Small(detail, className=MUTED) if detail else None,
-        ]
+    if detail:
+        content.append(html.Small(detail, className=MUTED))
     return html.Li(content, className="xs3-finder-source-text")
 
 
@@ -740,11 +723,16 @@ def reference_view(ep, view, params):
             html.Section(
                 [
                     html.H3(title),
-                    html.Ul([reference_entry(ep, *entry) for entry in entries]),
+                    html.Ul(
+                        [
+                            reference_entry(ep, view, f"xs-preview-{section_index}-{index}", *entry)
+                            for index, entry in enumerate(entries)
+                        ]
+                    ),
                 ],
                 className="xs3-finder-source-card",
             )
-            for title, entries in sections
+            for section_index, (title, entries) in enumerate(sections)
         ],
     ]
 
@@ -782,25 +770,26 @@ def layout(**params):
             dcc.Store(id="xs-episode", data=ep),
             html.Header(
                 [
-                    dcc.Link("Xenosaga Enemy Database", href="/xenosaga", className="xs3-finder-back"),
-                    html.H1("Xenosaga field guide"),
-                    html.Nav(
+                    html.H1(f"Xenosaga {VIEW_NAMES[view]}"),
+                    html.Div(
                         [
-                            dcc.Link(
-                                "Episode " + "I" * int(i),
-                                href=url(i, view),
-                                className="active" if i == ep else "",
-                            )
-                            for i in "123"
+                            html.Nav(
+                                [
+                                    html.Span(
+                                        "Episode " + "I" * int(i),
+                                        className="active",
+                                        **{"aria-current": "page"},
+                                    )
+                                    if i == ep
+                                    else dcc.Link("Episode " + "I" * int(i), href=url(i, view))
+                                    for i in "123"
+                                ],
+                                className="xs-tabs",
+                                **{"aria-label": "Episodes"},
+                            ),
+                            browse_menu(ep, view),
                         ],
-                        className="xs-tabs",
-                    ),
-                    html.Nav(
-                        [
-                            dcc.Link(name, href=url(ep, v), className="active" if v == view else "")
-                            for v, name in TITLES.items()
-                        ],
-                        className="xs-tabs xs-views",
+                        className="xs-guide-toolbar",
                     ),
                 ],
                 className="xs3-finder-header",
@@ -839,8 +828,8 @@ def layout(**params):
 register_page(
     __name__,
     path=PATH,
-    name="Trilogy field guide",
-    title="Xenosaga Trilogy Item Finder and Field Guide | Ludex",
+    name="Item Finder",
+    title="Xenosaga Item Finder | Ludex",
     description="Find items across Xenosaga Episodes I, II and III with shop prices, drops, steals, room maps and chapter checklists.",
     layout=layout,
 )
