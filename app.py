@@ -25,7 +25,8 @@ from helpers.seo import (
     build_social_head_metadata,
 )
 from helpers.analytics import ANALYTICS_STORES, register_analytics
-from games.xenosaga.guide import PATH as GUIDE_PATH, initial_html as guide_html
+from games.xenosaga.guide import PATH as GUIDE_PATH, TITLES as GUIDE_VIEWS, initial_html as guide_html
+from games.xenosaga.guide import url as guide_url
 from games.xenosaga.seo import (
     XENOSAGA_DESCRIPTION,
     XENOSAGA_LICENSE_PATH,
@@ -116,7 +117,7 @@ def build_games_tree() -> list[dict[str, Any]]:
 
     Returns:
         A list of tree node dictionaries grouped by game. Leaf nodes store the
-        Dash page path as their ``value`` so selection can drive navigation.
+        Destination URLs as their ``value`` so selection can drive navigation.
     """
     games: dict[str, list[dict[str, Any]]] = {}
 
@@ -139,6 +140,11 @@ def build_games_tree() -> list[dict[str, Any]]:
                     "value": page["path"],   # leaf value = path we can navigate to
                 }
             )
+            if page["path"] == GUIDE_PATH:
+                children.extend(
+                    {"label": GUIDE_VIEWS[view], "value": guide_url("3", view)}
+                    for view in ("character", "enemy")
+                )
 
         items.append(
             {
@@ -622,19 +628,12 @@ app.layout = dmc.MantineProvider(
 
 
 @callback(
-    Output("url", "pathname"),
+    Output("url", "href"),
     Input("games-tree", "selected"),
     prevent_initial_call=True,
 )
 def navigate_from_tree(selected: list[str] | None) -> str:
-    """Resolve a tree selection into a Dash pathname.
-
-    Args:
-        selected: The list of selected tree node values from the Mantine tree.
-
-    Returns:
-        The pathname for the selected leaf node.
-    """
+    """Resolve a tree selection into a URL with its optional query string."""
     if not selected:
         raise dash.exceptions.PreventUpdate
 

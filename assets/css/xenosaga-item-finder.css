@@ -41,6 +41,10 @@
   letter-spacing: -.025em;
 }
 
+.xs3-finder-content:has(> #xs3-finder-map-panel[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .xs3-finder-map-panel,
 .xs3-finder-source-card {
   border: 1px solid var(--mantine-color-default-border);

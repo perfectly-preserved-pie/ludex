@@ -8,7 +8,6 @@ from dash import Input, Output, State, callback, dcc, html, register_page
 from dash.exceptions import PreventUpdate
 
 from games.xenosaga.guide import (
-    DEFAULTS,
     GAMES,
     PATH,
     TITLES,
@@ -217,6 +216,8 @@ def item_view(ep, item):
                         ),
                         html.Div(id="xs-map-note"),
                     ],
+                    id="xs3-finder-map-panel",
+                    hidden=True,
                     className="xs3-finder-map-panel",
                 ),
             ],
@@ -230,6 +231,7 @@ def item_view(ep, item):
     Output("xs3-finder-map", "figure"),
     Output("xs-map-name", "children"),
     Output("xs-map-note", "children"),
+    Output("xs3-finder-map-panel", "hidden"),
     Input("xs3-finder-item", "value"),
     Input("xs3-finder-method", "value"),
     State("xs-episode", "data"),
@@ -237,8 +239,7 @@ def item_view(ep, item):
 def find_item_sources(item, method, ep):
     g = GAMES[ep]
     if item not in g["items"]:
-        scene = DEFAULTS[ep][1]
-        return html.P("Choose an item to see where to get it."), figure(ep, scene), location(ep, scene), None
+        return html.P("Choose an item to see where to get it."), {}, None, None, True
     name, cat, _ = g["items"][item]
     result = [
         html.H2(name),
@@ -258,7 +259,7 @@ def find_item_sources(item, method, ep):
             category = "Steals"
         if method and method != category:
             continue
-        if s and not mapped:
+        if s and g["rooms"][s]["loops"] and not mapped:
             pinned = any(key == uid and point for _, key, point in g["rooms"][s]["pins"])
             if not scene or pinned:
                 scene, mapped = s, pinned
@@ -323,11 +324,9 @@ def find_item_sources(item, method, ep):
     )
     if not any(groups.values()):
         result.append(html.P("No acquisition records match your selection."))
-    featured = not scene or not g["rooms"][scene]["loops"]
-    scene = DEFAULTS[ep][1] if featured else scene
-    if featured:
-        note = "Example room · No matching location is mapped."
-    elif mapped:
+    if scene is None:
+        return result, {}, None, None, True
+    if mapped:
         note = "Select a numbered pin to look up its item. Positions are script estimates."
     else:
         note = "This room is referenced. The exact interaction point is unverified."
@@ -336,6 +335,7 @@ def find_item_sources(item, method, ep):
         figure(ep, scene, item),
         location(ep, scene),
         [html.P(note, className=MUTED), link("Open room checklist →", ep, "area", room=scene)],
+        False,
     )
 
 

@@ -31,6 +31,23 @@ def test_home_tree_navigation_and_theme(page, live_url):
     assert document_requests == []
 
 
+@pytest.mark.parametrize(
+    ("label", "destination", "heading"),
+    [
+        ("Characters", "?episode=3&view=character", "Shion"),
+        ("Enemy loot", "?episode=3&view=enemy", "Possible encounter rooms"),
+    ],
+)
+def test_home_xenosaga_reference_menu(page, live_url, label, destination, heading):
+    page.goto(live_url)
+    page.locator("#games-tree").get_by_text(label, exact=True).click()
+    expect(page).to_have_url(live_url + "/xenosaga/items" + destination)
+    expect(page.get_by_role("heading", name=heading, exact=True)).to_be_visible()
+    page.get_by_role("link", name="Home", exact=True).click()
+    page.locator("#games-tree").get_by_text("Trilogy field guide", exact=True).click()
+    expect(page).to_have_url(live_url + "/xenosaga/items")
+
+
 @pytest.mark.parametrize("episode", ["Episode I", "Episode II", "Episode III"])
 def test_enemy_grid_sorted_filtered_click_uses_correct_row(page, live_url, episode):
     page.goto(live_url + "/xenosaga")
@@ -257,6 +274,10 @@ def test_xenosaga_item_finder_filters_cards_and_highlights_map(page, live_url):
     method.click()
     page.get_by_role("option", name="Steals", exact=True).click()
     expect(page.get_by_text("No acquisition records match your selection.")).to_be_visible()
+    expect(map_graph).to_be_hidden()
+    expect(page.get_by_role("link", name="Open room checklist →")).to_have_count(0)
+
+    page.goto(live_url + "/xenosaga/items?episode=3&view=item&item=es_disk%3A13")
 
     chest = map_graph.locator(".scatterlayer .trace").nth(1).locator(".point")
     expect(chest).to_be_visible()
