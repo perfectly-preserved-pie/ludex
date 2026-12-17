@@ -77,3 +77,20 @@ def test_character_progression_and_enemy_loot_first_response(client):
     loot = client.get("/xenosaga/items?episode=3&view=enemy&enemy=U-TIC+Soldier+A").text
     assert "Possible encounter rooms" in loot and "room=2430" in loot
     assert "No loot recorded for this enemy" not in loot
+
+
+def test_ability_and_item_details_first_response(client):
+    character = client.get("/xenosaga/items?episode=1&view=character&character=3").text
+    assert "Knuckle" in character and "ability=technique%3A13" in character
+    assert "Damage attributes Strike" in character
+    ability = client.get("/xenosaga/items?episode=3&view=ability&ability=special_attack%3A2").text
+    assert "Lock Shot" in ability and "Base cost (Boost Stock)" in ability and "Seal Boost" in ability
+    item = client.get("/xenosaga/items?episode=2&view=item&item=item%3A1").text
+    assert "Item details" in item and "25% of maximum HP" in item
+    for ep, game in GAMES.items():
+        for character in game["characters"].values():
+            for entries in character["sections"].values():
+                assert all(key in game["abilities"] for _, _, key in entries), ep
+        assert set(game["item_details"]) <= game["items"].keys()
+        for detail in game["item_details"].values():
+            assert set(detail["links"]) <= game["abilities"].keys()

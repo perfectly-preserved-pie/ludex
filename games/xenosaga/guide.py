@@ -2,7 +2,7 @@
 
 import gzip
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from html import escape
 from pathlib import Path
 from urllib.parse import urlencode
@@ -15,6 +15,7 @@ TITLES = {
     "area": "By area",
     "chapter": "By chapter",
     "character": "Characters",
+    "ability": "Abilities",
     "enemy": "Enemy loot",
 }
 DEFAULTS = {
@@ -139,7 +140,38 @@ def reference_options(ep, view):
     game = GAMES[ep]
     if view == "character":
         return {key: row["name"] for key, row in game["characters"].items()}
+    if view == "ability":
+        options = {key: f"{row['name']} · {row['kind']}" for key, row in game["abilities"].items()}
+        counts = Counter(options.values())
+        return {
+            key: label if counts[label] == 1 else f"{label} · {key.split(':')[1]}"
+            for key, label in options.items()
+        }
     return {name: name for name in game["enemy_names"]}
+
+
+REFERENCE_VIEWS = ("character", "ability", "enemy")
+
+
+def item_facts(ep, item):
+    game = GAMES[ep]
+    _, category, price = game["items"][item]
+    info = game["item_details"].get(item, {})
+    facts = [(label, value, None) for label, value in [("Category", category), *info.get("facts", [])]]
+    if price and int(price):
+        facts.append(("Listed price", f"{int(price):,} G", None))
+    facts.extend(
+        ("Related ability", name, url(ep, "ability", ability=key))
+        for key, name in info.get("links", {}).items()
+    )
+    if item.startswith("double_tech:") and item in game["abilities"]:
+        facts.append(("Ability", game["abilities"][item]["name"], url(ep, "ability", ability=item)))
+    return facts
+
+
+def ability_facts(ep, key):
+    ability = GAMES[ep]["abilities"].get(key, {})
+    return [(label, value, None) for label, value in ability.get("facts", [])]
 
 
 def reference_sections(ep, view, params):
@@ -175,8 +207,13 @@ def reference_sections(ep, view, params):
             (
                 title,
                 [
-                    (name, detail, url(ep, "item", item=item) if item else None)
-                    for name, detail, item in entries
+                    (
+                        name,
+                        detail,
+                        url(ep, "ability", ability=ability) if ability in g["abilities"] else None,
+                        ability,
+                    )
+                    for name, detail, ability in entries
                 ],
             )
             for title, entries in row["sections"].items()
@@ -184,6 +221,14 @@ def reference_sections(ep, view, params):
         note = (
             f"Base record at level {row['level']}. Growth targets are the values stored in the game tables."
         )
+    elif view == "ability":
+        row = g["abilities"][key]
+        note = row["note"] or "Recorded battle data."
+        facts = [("Type", row["kind"], None), *ability_facts(ep, key)]
+        if key.startswith("double_tech:") and key in g["items"]:
+            facts.append(("How to unlock", row["name"], url(ep, "item", item=key)))
+        sections.append(("Ability details", facts))
+        return key, row["name"], note, sections
     else:
         rooms = [scene for scene in g["encounters"].get(key, []) if scene in g["by_room"]]
         sections.append(
@@ -207,7 +252,7 @@ def reference_sections(ep, view, params):
 def initial_html(params):
     ep, view, item, room, step = state(**params)
     g = GAMES[ep]
-    if view in ("character", "enemy"):
+    if view in REFERENCE_VIEWS:
         _, name, note, sections = reference_sections(ep, view, params)
         links = [f'<a href="{escape(url(ep, v))}">{label}</a>' for v, label in TITLES.items()]
         links.extend(f'<a href="{escape(url(i, view))}">Episode {"I" * int(i)}</a>' for i in "123")
@@ -219,9 +264,14 @@ def initial_html(params):
         out = ["<section><nav>", " · ".join(links), "</nav>", f"<h2>{escape(name)}</h2><p>{escape(note)}</p>"]
         for title, entries in sections:
             out.append(f"<h3>{escape(title)}</h3><ul>")
-            for label, detail, href in entries:
+            for label, detail, href, *ability in entries:
                 entry = f'<a href="{escape(href)}">{escape(label)}</a>' if href else escape(label)
-                out.append(f"<li>{entry} {escape(detail)}</li>")
+                extra = ""
+                if ability and ability[0] in g["abilities"]:
+                    record = g["abilities"][ability[0]]
+                    facts = " · ".join(f"{escape(k)} {escape(v)}" for k, v in record["facts"])
+                    extra = f"<details><summary>Ability details</summary>{escape(record['note'])} {facts}</details>"
+                out.append(f"<li>{entry} {escape(detail)}{extra}</li>")
             out.append("</ul>")
         out.append(
             f"<details><summary>Browse {escape(TITLES[view].lower())}</summary>{options}</details></section>"
@@ -251,6 +301,12 @@ def initial_html(params):
     if not keys:
         out.append("<li>No documented sources for this selection.</li>")
     out.append("</ul>")
+    if view == "item":
+        out.append("<details><summary>Item details</summary><ul>")
+        for label, fact, href in item_facts(ep, item):
+            value_html = f'<a href="{escape(href)}">{escape(fact)}</a>' if href else escape(fact)
+            out.append(f"<li>{escape(label)} · {value_html}</li>")
+        out.append("</ul></details>")
     if view == "area":
         nearby = [t for t in g["rooms"][room]["links"] if t in g["by_room"]]
         out.append(

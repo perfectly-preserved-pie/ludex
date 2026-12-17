@@ -140,3 +140,30 @@
 .xs-tabs a {padding:.6rem .55rem;font-size:.9rem}
 .xs3-finder-map-panel {padding:.75rem}
 }
+
+.xs-reference-detail {
+  width: 100%;
+  margin-block: .25rem;
+}
+
+.xs-reference-detail summary {
+  cursor: pointer;
+}
+
+.xs-reference-detail summary small {
+  margin-inline-start: .5rem;
+}
+
+.xs-reference-detail dl {
+  margin: .55rem 0;
+}
+
+.xs-reference-detail dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .7rem;
+}
+
+.xs-reference-detail dd {
+  margin: 0;
+}

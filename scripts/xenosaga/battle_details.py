@@ -1,0 +1,243 @@
+"""Project decoded combat fields into guide facts and ability references."""
+
+import re
+
+from progression import reference_name
+
+ABILITY_TABLES = {
+    1: {"technique": "techniques", "ether": "ethers", "skill": "skills"},
+    2: {
+        "technique": "techniques",
+        "ether": "ethers",
+        "skill": "skills",
+        "double_tech": "double_techs",
+        "es_attack": "es_attacks",
+        "es_special": "es_special_attacks",
+    },
+    3: {
+        "command": "commands",
+        "tech_attack": "tech_attacks",
+        "ether": "ethers",
+        "special_attack": "special_attacks",
+        "skill": "skills",
+        "enemy_command": "enemy_commands",
+    },
+}
+ABILITY_LABELS = {
+    "technique": "Technique",
+    "tech_attack": "Tech attack",
+    "ether": "Ether",
+    "skill": "Skill",
+    "double_tech": "Double Tech",
+    "es_attack": "E.S. attack",
+    "es_special": "E.S. special attack",
+    "command": "Command",
+    "special_attack": "Special attack",
+    "enemy_command": "Enemy command",
+}
+LABELS = {
+    "attack": "Attack",
+    "ammo_attack": "Ammo attack",
+    "power": "Base power",
+    "power_level": "Power rating",
+    "break_power": "Break power",
+    "hit_count": "Hits",
+    "physical_defense": "Physical defense",
+    "ether_defense": "Ether defense",
+    "physical_armor": "Physical armor",
+    "ether_armor": "Ether armor",
+    "agility": "Agility",
+    "frame_hp": "Frame HP",
+    "max_hp": "Max HP",
+    "drive_power": "Drive power",
+    "accuracy": "Base accuracy",
+    "slot_cost": "Slots used",
+    "characters": "Equipable by",
+    "pilots": "Pilots",
+    "required_stock": "Stock required",
+    "required_es_energy": "E.S. energy required",
+}
+TARGETS = {
+    "own_side": "Allied side",
+    "other_side": "Enemy side",
+    "self": "Self",
+    "whole_side": "Whole side",
+    "range_line": "Line",
+    "range_air": "Airborne targets",
+    "not_agws": "No A.G.W.S.",
+    "fallen": "Fallen targets",
+    "enemies": "Enemies",
+    "allies": "Allies",
+}
+EP1_ETHER_NOTES = {
+    "Medica": "Use this to restore HP.",
+    "Analyze": "Use this to inspect an enemy’s battle data.",
+    "Goodbye": "Use this to escape from a battle that permits escape.",
+}
+EP3_NOTES = {
+    "Analyze": "Use this to inspect an enemy’s battle data.",
+    "Medica S": "Use this for a small heal on one ally.",
+    "Medica M": "Use this for a stronger single-target heal.",
+    "Rare Steal": "Use this to try to steal from an enemy.",
+    "Lunar Blade I": "Use this on one enemy within short range.",
+    "Lock Shot": "Hits all enemies with beam Ether damage and can seal Boost.",
+}
+DOUBLE_TECH_NOTES = (
+    "Ice-element slash against one enemy.",
+    "Boosts the effect of allies’ Veil Ethers.",
+    "Aura Ether damage against every enemy.",
+    "Physical pierce damage against every enemy.",
+    "Beam Ether damage against one enemy.",
+    "Physical strike damage against one enemy.",
+    "Physical strike damage against one enemy with L Slow.",
+    "Deals non-elemental Ether damage to one enemy.",
+    "Fire-element strike against one enemy.",
+    "Physical slash damage against one enemy.",
+    "Inflicts H Lost on the enemy group.",
+    "Grants the allied party an automatic revival effect.",
+    "Beam Ether damage against one enemy.",
+    "Physical strike damage against one enemy.",
+    "Fire-element pierce damage against the enemy group.",
+    "Aura Ether damage against one enemy.",
+)
+
+
+def readable(value):
+    return ", ".join(
+        part.replace("_", " ").title().replace("Hp", "HP").replace("Ep", "EP")
+        for part in value.split("|")
+        if part and part != "0" and not part.startswith("0x")
+    )
+
+
+def combat_facts(row):
+    facts = [[label, row[field]] for field, label in LABELS.items() if row.get(field) not in (None, "", "0")]
+    for field, label in (
+        ("target", "Targets"),
+        ("attribute", "Damage attributes"),
+        ("attributes", "Damage attributes"),
+        ("element", "Element"),
+        ("statuses", "Status effects"),
+        ("restores", "Restores"),
+        ("effects", "Effects"),
+    ):
+        value = row.get(field, "")
+        text = ", ".join(TARGETS.get(flag, readable(flag)) for flag in value.split("|") if readable(flag))
+        if text:
+            facts.append([label, text])
+    if row.get("status_chance") not in (None, "", "0") and readable(row.get("statuses", "")):
+        facts.append(["Base status chance", row["status_chance"] + "%"])
+    if row.get("ep_cost") not in (None, "", "0"):
+        facts.append(["EP cost", row["ep_cost"]])
+    if row.get("characters"):
+        facts = [[label, readable(value) if label == "Equipable by" else value] for label, value in facts]
+    return facts
+
+
+def effect_facts(description):
+    """Extract facts from known description forms without publishing the original text."""
+    text = " ".join(description.replace(r"\n", " ").split())
+    facts = []
+    recovery = re.match(r"Recover (\d+% of MAX|all|(?:small|medium|large) amount of) (HP|EP)\b", text, re.I)
+    if recovery:
+        amount, stat = recovery.groups()
+        if amount.endswith("of MAX"):
+            effect = f"{amount.split()[0]} of maximum {stat.upper()}"
+        else:
+            tier = amount.split()[0].lower()
+            effect = (
+                f"{tier.title()} {stat.upper()} recovery"
+                if tier != "all"
+                else f"Full {stat.upper()} recovery"
+            )
+        facts.append(["Recovery", effect])
+        if "for all allies" in text.lower():
+            facts.append(["Targets", "All allies"])
+    decoder = re.fullmatch(r"Decoder to unlock Segment Address No\. (\d+)\.", text, re.I)
+    if decoder:
+        facts.append(["Unlocks", f"Segment Address {decoder[1]}"])
+    points = re.search(r"(?:Skill Points \+(\d+)|Increase skill points by (\d+))", text, re.I)
+    if points:
+        facts.append(["Skill Points gained", points[1] or points[2]])
+    guard = re.match(r"Damage reduction \+(\d+)% when defending\.", text, re.I)
+    if guard:
+        facts.append(["Damage reduction while defending", guard[1] + "%"])
+    modifier = re.fullmatch(r"([A-Za-z][A-Za-z .-]*?) ([+-]\d+)%?\.", text)
+    if modifier and not points:
+        value = modifier[2] + ("%" if "%" in text else "")
+        facts.append([modifier[1], value])
+    added = re.fullmatch(r"Add ([A-Za-z]+)( attribute)? to physical attacks\.", text)
+    if added:
+        facts.append(["Physical attack element" if added[2] else "Physical attack effect", added[1].title()])
+    resistance = re.fullmatch(r"(Halve|Nullify|Absorb) (.+?)( attribute| attack)? damage\.", text)
+    if resistance:
+        effect = {"Halve": "50% reduction", "Nullify": "Negates damage", "Absorb": "Absorbs damage"}
+        facts.append([f"{resistance[2].capitalize()} damage taken", effect[resistance[1]]])
+    drain = re.fullmatch(r"Absorb (HP|EP) during physical attacks\.", text)
+    if drain:
+        facts.append(["On physical hit", f"{drain[1]} drain"])
+    return facts
+
+
+def ability_catalog(ep, tables):
+    abilities = {}
+    tables_by_kind = {
+        kind: {row["id"]: row for row in tables(f"battle/{filename}")}
+        for kind, filename in ABILITY_TABLES[ep].items()
+    }
+    techniques = tables_by_kind.get("technique", {})
+    for kind, rows in tables_by_kind.items():
+        for ability_id, row in rows.items():
+            name = (row.get("name") or row.get("[name]", "")).strip()
+            if not name or name in {"-", "0", "予備"} or name.startswith("Reserve"):
+                continue
+            technique = techniques.get(row.get("technique", "0").split()[0], {})
+            facts = combat_facts(dict(technique, **row))
+            facts.extend(effect_facts(row.get("description", "")))
+            note = ""
+            if ep == 1 and kind == "ether":
+                facts.append(["Ether Points to learn", row["point_cost"]])
+                note = EP1_ETHER_NOTES.get(name, "")
+            if ep == 2 and kind == "double_tech":
+                note = DOUBLE_TECH_NOTES[int(ability_id) - 1]
+                facts.extend(
+                    [
+                        [
+                            "Partners",
+                            " + ".join(
+                                reference_name(row[k]) for k in ("first_character", "second_character")
+                            ),
+                        ]
+                    ]
+                )
+            if ep == 3:
+                if kind in {"ether", "tech_attack", "special_attack"}:
+                    cost_unit = "Boost Stock" if kind == "special_attack" else "EP"
+                    facts.append([f"Base cost ({cost_unit})", row["cost"]])
+                note = EP3_NOTES.get(name, "")
+            abilities[f"{kind}:{ability_id}"] = {
+                "name": name,
+                "kind": ABILITY_LABELS[kind],
+                "facts": facts,
+                "note": note,
+            }
+    return abilities
+
+
+def item_details(kind, row, abilities):
+    facts = combat_facts(row) + effect_facts(row.get("description", ""))
+    if kind == "es_generator" and row.get("max_ep"):
+        facts.append(["Max EN", row["max_ep"]])
+    for i in range(1, 5):
+        stat = row.get(f"stat_{i}")
+        amount = row.get(f"amount_{i}")
+        if stat not in (None, "", "none", "0") and amount not in (None, "", "0"):
+            facts.append([readable(stat), amount])
+    links = {}
+    for field, ref in row.items():
+        if not (field in {"technique", "skill"} or field.startswith("skill_")) or not reference_name(ref):
+            continue
+        key = f"{'technique' if field == 'technique' else 'skill'}:{ref.split()[0]}"
+        if key in abilities:
+            links[key] = abilities[key]["name"]
+    return {"facts": facts, "links": links}

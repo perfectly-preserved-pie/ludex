@@ -375,3 +375,20 @@ def test_trilogy_progression_and_enemy_rooms(page, live_url):
     episode_rows.locator(".ag-cell[col-id='Name']", has_text="U-TIC Soldier A").first.click()
     page.get_by_role("link", name="Loot and encounter rooms").click()
     expect(page.get_by_role("heading", name="U-TIC Soldier A", exact=True)).to_be_visible()
+
+
+def test_trilogy_ability_and_item_disclosures(page, live_url):
+    page.set_viewport_size({"width": 390, "height": 850})
+    page.goto(live_url + "/xenosaga/items?episode=1&view=character&character=3")
+    knuckle = page.locator("details").filter(has=page.locator("summary", has_text=re.compile("^Knuckle$")))
+    expect(knuckle.get_by_text("Damage attributes")).to_be_hidden()
+    knuckle.locator("summary").press("Enter")
+    expect(knuckle.get_by_text("Strike", exact=True)).to_be_visible()
+    knuckle.get_by_role("link", name="Open ability page").click()
+    expect(page).to_have_url(re.compile(r"view=ability&ability=technique%3A13$"))
+    expect(page.get_by_role("heading", name="Knuckle", exact=True)).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    page.goto(live_url + "/xenosaga/items?episode=2&view=item&item=item%3A1")
+    page.locator("summary", has_text=re.compile("^Item details$")).click()
+    expect(page.get_by_text("25% of maximum HP", exact=True)).to_be_visible()

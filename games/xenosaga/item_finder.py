@@ -10,6 +10,9 @@ from dash.exceptions import PreventUpdate
 from games.xenosaga.guide import (
     GAMES,
     PATH,
+    REFERENCE_VIEWS,
+    ability_facts,
+    item_facts,
     TITLES,
     direction,
     location,
@@ -245,6 +248,12 @@ def find_item_sources(item, method, ep):
         html.H2(name),
         html.P([cat, " · ", link("Link to this item", ep, "item", item=item)], className=MUTED),
     ]
+    result.append(
+        html.Details(
+            [html.Summary("Item details"), fact_list(item_facts(ep, item))],
+            className="xs-reference-detail",
+        )
+    )
     if g["debt"].get(item):
         result.append(html.P(f"K2 debt repayment value · {g['debt'][item]:,}"))
     groups = defaultdict(list)
@@ -641,13 +650,46 @@ def chapter_list(step, spoilers, ep):
     return out
 
 
+def fact_list(facts):
+    return html.Dl(
+        [
+            html.Div([html.Dt(label), html.Dd(dcc.Link(value, href=href) if href else value)])
+            for label, value, href in facts
+        ]
+    )
+
+
+def reference_entry(ep, label, detail, href, *ability):
+    if ability and ability[0] in GAMES[ep]["abilities"]:
+        record = GAMES[ep]["abilities"][ability[0]]
+        facts = ability_facts(ep, ability[0])
+        body = [
+            html.P(record["note"]) if record["note"] else None,
+            fact_list(facts) if facts else html.P("Further battle details are unavailable."),
+            dcc.Link("Open ability page", href=href),
+        ]
+        content = html.Details(
+            [
+                html.Summary([html.Strong(label), html.Small(detail, className=MUTED) if detail else None]),
+                *body,
+            ],
+            className="xs-reference-detail",
+        )
+    else:
+        content = [
+            dcc.Link(label, href=href) if href else html.Strong(label),
+            html.Small(detail, className=MUTED) if detail else None,
+        ]
+    return html.Li(content, className="xs3-finder-source-text")
+
+
 def reference_view(ep, view, params):
     key, name, note, sections = reference_sections(ep, view, params)
     return [
         dcc.Store(id="xs-reference-view", data=view),
         dmc.Select(
             id="xs-reference",
-            label="Character" if view == "character" else "Enemy",
+            label={"character": "Character", "ability": "Ability", "enemy": "Enemy"}[view],
             data=[{"value": key, "label": label} for key, label in reference_options(ep, view).items()],
             value=key,
             searchable=True,
@@ -659,18 +701,7 @@ def reference_view(ep, view, params):
             html.Section(
                 [
                     html.H3(title),
-                    html.Ul(
-                        [
-                            html.Li(
-                                [
-                                    dcc.Link(label, href=href) if href else html.Strong(label),
-                                    html.Small(detail, className=MUTED) if detail else None,
-                                ],
-                                className="xs3-finder-source-text",
-                            )
-                            for label, detail, href in entries
-                        ]
-                    ),
+                    html.Ul([reference_entry(ep, *entry) for entry in entries]),
                 ],
                 className="xs3-finder-source-card",
             )
@@ -689,7 +720,7 @@ def reference_view(ep, view, params):
     prevent_initial_call=True,
 )
 def change_view(room, chapter, reference, view, ep):
-    if reference and view in ("character", "enemy"):
+    if reference and view in REFERENCE_VIEWS:
         return url(ep, view, **{view: reference})
     if room:
         return url(ep, "area", room=room)
@@ -700,7 +731,7 @@ def change_view(room, chapter, reference, view, ep):
 
 def layout(**params):
     ep, view, item, room, step = state(**params)
-    if view in ("character", "enemy"):
+    if view in REFERENCE_VIEWS:
         content = reference_view(ep, view, params)
     else:
         content = {"item": item_view, "area": area_view, "chapter": chapter_view}[view](

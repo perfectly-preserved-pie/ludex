@@ -143,7 +143,7 @@ def build_games_tree() -> list[dict[str, Any]]:
             if page["path"] == GUIDE_PATH:
                 children.extend(
                     {"label": GUIDE_VIEWS[view], "value": guide_url("3", view)}
-                    for view in ("character", "enemy")
+                    for view in ("character", "ability", "enemy")
                 )
 
         items.append(

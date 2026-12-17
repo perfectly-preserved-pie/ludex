@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from archive import ROOT
+from battle_details import ability_catalog, item_details
 from progression import progression
 from field import actors, encounter_codes, forest_stock
 
@@ -150,6 +151,8 @@ def build(db, ep):
     enemy = ["", "battle/enemy-rewards", "battle/enemies", "units/enemies"][ep]
     enemies = {int(r["id"]): r for r in table(ep, enemy)}
     items = {}
+    abilities = ability_catalog(ep, lambda path: table(ep, path))
+    details = {}
     rooms = {}
     sources = {}
     issues = []
@@ -189,7 +192,11 @@ def build(db, ep):
         for row in table(ep, f"{folder}/{filename}"):
             name = (row.get("name") or row.get("[name]", "")).strip()
             if name and name not in ("-", "予備") and not name.endswith("Reserve"):
-                items[key(kind, row["id"])] = [name, label, row.get("price", "")]
+                item = key(kind, row["id"])
+                items[item] = [name, label, row.get("price", "")]
+                detail = item_details(kind, row, abilities)
+                if detail["facts"] or detail["links"]:
+                    details[item] = detail
     if ep == 2:
         for r in table(2, "battle/double_techs"):
             items[key("double_tech", r["id"])] = [r["name"], "Double Tech", ""]
@@ -495,6 +502,8 @@ def build(db, ep):
         chapters=CHAPTERS[ep],
         debt=debt,
         characters=progression(ep, lambda path: table(ep, path), items),
+        abilities=abilities,
+        item_details=details,
         enemy_names=sorted(
             {r.get("name") or r.get("[name]") for r in enemies.values()} - {"", None}, key=str.casefold
         ),

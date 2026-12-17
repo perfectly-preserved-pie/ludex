@@ -80,7 +80,7 @@ def progression(ep, rows, items):
                 continue
             sections = characters[row["id"]]["sections"]
             sections["Tech attacks"] = [
-                [name, "", None]
+                [name, "", f"technique:{value.split()[0]}"]
                 for value in list(techniques[row["id"]].values())[2:]
                 if (name := reference_name(value))
             ]
@@ -101,7 +101,7 @@ def progression(ep, rows, items):
                 detail = f"{ether['point_cost']} Ether Points"
                 if children:
                     detail += " · Evolves into " + ", ".join(map(reference_name, children))
-                tree.append([ether["[name]"], detail, None])
+                tree.append([ether["[name]"], detail, f"ether:{eid}"])
             sections["Ether evolution"] = tree
 
     if ep == 2:
@@ -111,7 +111,7 @@ def progression(ep, rows, items):
             for cid in pair:
                 key = f"double_tech:{row['id']}"
                 characters[cid]["sections"].setdefault("Double Techs", []).append(
-                    [row["name"].strip(), detail, key if key in items else None]
+                    [row["name"].strip(), detail, key]
                 )
 
     if ep == 3:
@@ -126,7 +126,7 @@ def progression(ep, rows, items):
                         [
                             f"Level {row['id']} · {name}",
                             row[f"{key}_kind"].replace("_", " ").capitalize(),
-                            None,
+                            f"{row[f'{key}_kind']}:{row[f'{key}_id'].split()[0]}",
                         ]
                     )
             if moves:
