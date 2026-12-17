@@ -1,0 +1,67 @@
+"""Trilogy guide regression checks run against the small public projection."""
+
+import json
+from pathlib import Path
+
+from games.xenosaga.guide import GAMES, direction, state
+
+
+def test_guide_references_and_bounds():
+    for g in GAMES.values():
+        for scene, keys in g["by_room"].items():
+            room = g["rooms"][scene]
+            assert len(set(keys)) == len(keys)
+            assert all(g["sources"][k]["item"] in g["items"] for k in keys)
+            assert set(room["links"]) <= g["rooms"].keys()
+            for kind, uid, point in room["pins"]:
+                if kind in ("Chest", "Treasure", "Pickup"):
+                    assert uid in keys
+                if point:
+                    for v, axis in zip(point, zip(*(p for loop in room["loops"] for p in loop))):
+                        assert min(axis) - 1 <= v <= max(axis) + 1
+
+
+def test_clearing_matches_previous_schematic_and_shared_stock():
+    game = GAMES["3"]
+    old = json.loads(Path("games/xenosaga/data/episode3_forest_map.json").read_text())
+    room = game["rooms"]["2410"]
+    assert room["loops"] == old["outlines"]
+    assert {tuple(p["point"]) for p in old["pins"]} == {
+        tuple(p) for kind, _, p in room["pins"] if kind != "Exit"
+    }
+    assert set(room["links"]) == {"2420", "2480"}
+    assert "west" in direction("3", "2410-75")
+    assert game["sources"]["2410-75"]["item"] == "es_disk:13"
+    assert game["sources"]["2460-reward-item:54"]["quantity"] == 3
+    early = game["sources"]["s5-2410-item:1"]
+    late = game["sources"]["s22-2410-item:1"]
+    assert early["chapter"] == 4 and late["chapter"] is None
+    assert "progress < 212" in early["ref"] and "progress ≥ 212" in late["ref"]
+
+
+def test_guide_first_response_and_spoilers(client):
+    assert "Drill Passport" in client.get("/xenosaga/items?episode=1").text
+    assert "Power Shield" in client.get("/xenosaga/items?episode=2&view=area&room=1020").text
+    chapter = client.get("/xenosaga/items?episode=3&view=chapter&chapter=4").text
+    assert "D-Treasure I" in chapter and "west edge" in chapter
+    assert "Michtam" not in chapter and "Later stock" not in chapter
+    assert state(episode="0", room="missing", chapter="-1") == state()
+
+
+def test_hidden_items_use_the_interaction_point():
+    # A zero-position child, a moved object, nested containers, and a hidden chest.
+    for ep, uid, expected in [
+        ("1", "0230-3", [-8.03, 12.69]),
+        ("1", "0324-11", [-1.8, -44.6]),
+        ("1", "0560-81", [-4.18, -3.0]),
+        ("2", "1040-6", [43.44, 86.98]),
+        ("2", "5210-210", [44.0, 10.0]),
+        ("3", "2940-113", [40.5, 11.0]),
+    ]:
+        game = GAMES[ep]
+        scene = game["sources"][uid]["scene"]
+        assert [p for _, k, p in game["rooms"][scene]["pins"] if k == uid] == [expected]
+    assert "part 8" in GAMES["1"]["sources"]["0230-3"]["ref"]
+    assert "objx.move" in GAMES["2"]["sources"]["1040-6"]["ref"]
+    assert "2710-93" in GAMES["3"]["by_room"]["2710"]
+    assert not any(k == "2710-93" for _, k, _ in GAMES["3"]["rooms"]["2710"]["pins"])

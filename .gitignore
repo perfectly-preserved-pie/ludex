@@ -4,3 +4,9 @@ __pycache__/
 .git/
 .codex
 node_modules/
+
+# Private Xenosaga disc archive and exports
+.xenosaga/
+*.7z
+*.iso
+*.zpk

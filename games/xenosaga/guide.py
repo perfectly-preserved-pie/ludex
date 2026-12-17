@@ -1,0 +1,164 @@
+"""Shared read model for first-response HTML and interactive Dash views."""
+
+import gzip
+import json
+from collections import defaultdict
+from html import escape
+from pathlib import Path
+from urllib.parse import urlencode
+
+with gzip.open(Path(__file__).with_name("data") / "guide.json.gz") as file:
+    GAMES = json.load(file)
+PATH = "/xenosaga/items"
+TITLES = {"item": "By item", "area": "By area", "chapter": "By chapter"}
+DEFAULTS = {
+    "1": ("event_item:15", "0140", 1),
+    "2": ("accessory:19", "1020", 1),
+    "3": ("es_disk:13", "2410", 4),
+}
+ROOM_NAMES = {
+    "1": {"0140": "Drill tutorial", "0130": "Hangar"},
+    "2": {"1020": "Opening streets"},
+    "3": {
+        "2410": "Shop clearing",
+        "2420": "Forest path",
+        "2430": "Rocky path",
+        "2440": "Ledges",
+        "2450": "Waterfalls",
+        "2460": "Bird’s nest",
+    },
+}
+for ep, game in GAMES.items():
+    game["by_room"] = defaultdict(list)
+    game["by_item"] = defaultdict(list)
+    if ep == "3":
+        game["by_room"]["2420"] = []
+    game["encounters"] = defaultdict(list)
+    for scene, room in game["rooms"].items():
+        for enemy in room["encounters"]:
+            game["encounters"][enemy].append(scene)
+    for uid, row in game["sources"].items():
+        game["by_item"][row["item"]].append(uid)
+        if row.get("scene"):
+            game["by_room"][row["scene"]].append(uid)
+
+
+def url(ep, view, **params):
+    return PATH + "?" + urlencode(dict(episode=ep, view=view, **params))
+
+
+def state(episode="3", view="item", item=None, room=None, chapter=None, **kwargs):
+    ep = episode if episode in GAMES else "3"
+    game = GAMES[ep]
+    view = view if view in TITLES else "item"
+    first, scene, step = DEFAULTS[ep]
+    if str(chapter) in map(str, range(1, len(game["chapters"]) + 1)):
+        step = int(chapter)
+    return (
+        ep,
+        view,
+        item if item in game["items"] else first,
+        room if room in game["by_room"] else scene,
+        step,
+    )
+
+
+def title(ep, s):
+    r = GAMES[ep]["rooms"][s]
+    if s in ROOM_NAMES[ep]:
+        return ROOM_NAMES[ep][s]
+    siblings = [
+        k for k, v in GAMES[ep]["rooms"].items() if v["area"] == r["area"] and k in GAMES[ep]["by_room"]
+    ]
+    return f"Room {siblings.index(s) + 1}" if s in siblings else "Connecting passage"
+
+
+def location(ep, s):
+    return GAMES[ep]["rooms"][s]["area"] + " · " + title(ep, s)
+
+
+def direction(ep, uid):
+    g = GAMES[ep]
+    r = g["sources"][uid]
+    if r.get("hint"):
+        return r["hint"]
+    if r.get("enemy"):
+        if ep == "2":
+            return "Drop or steal pool · base slot rate."
+        return "Steal during battle." if r["method"] == "Steal" else "Defeat this enemy."
+    if r.get("stock"):
+        if ep == "3" and r["scene"] == "2410":
+            visit = "Early stock" if r["stock"] == "5" else "Later stock"
+            return visit + " · Use the shop plate beside the save point."
+        return "Check the vendor’s inventory." if r["scene"] else "Stock table only. No vendor confirmed."
+    room = g["rooms"][r["scene"]]
+    point = next((p for _, key, p in room["pins"] if key == uid), None)
+    action = "Open the chest" if r["method"] == "Chest" else "Check breakable objects"
+    if not point:
+        return action + ". Exact spot unverified."
+    xs, ys = zip(*(p for loop in room["loops"] for p in loop))
+
+    def band(v, axis):
+        return min(2, max(0, int(3 * (v - min(axis)) / (max(axis) - min(axis) or 1))))
+
+    zone = [
+        "lower left",
+        "bottom",
+        "lower right",
+        "left",
+        "center",
+        "right",
+        "upper left",
+        "top",
+        "upper right",
+    ][band(point[0], xs) + 3 * band(point[1], ys)]
+    return f"{action} near the {zone} of the map."
+
+
+def value(ep, row):
+    if row.get("quantity"):
+        return f"×{row['quantity']}"
+    if row.get("chance"):
+        return row["chance"] + "%"
+    if row.get("stock"):
+        price = GAMES[ep]["items"][row["item"]][2]
+        return f"{int(price):,} G" if price else ""
+    return ""
+
+
+def initial_html(params):
+    ep, view, item, room, step = state(**params)
+    g = GAMES[ep]
+    if view == "item":
+        name = g["items"][item][0]
+        keys = g["by_item"].get(item, [])
+    elif view == "area":
+        name = location(ep, room)
+        keys = g["by_room"][room]
+    else:
+        name = g["chapters"][step - 1]
+        keys = [k for k, r in g["sources"].items() if r.get("chapter") == step]
+    links = " · ".join(f'<a href="{escape(url(ep, k))}">{label}</a>' for k, label in TITLES.items())
+    episodes = " · ".join(f'<a href="{escape(url(i, view))}">Episode {"I" * int(i)}</a>' for i in "123")
+    out = [
+        f"<section><nav>{episodes}</nav><nav>{links}</nav><h2>{escape(name)}</h2><p>Episode {'I' * int(ep)} · {TITLES[view]}. Script references may depend on story progress.</p><ul>"
+    ]
+    for uid in keys:
+        r = g["sources"][uid]
+        s = r.get("scene")
+        label = location(ep, s) if s else r.get("enemy", "Location unverified")
+        text = f"{label} · {g['items'][r['item']][0]} {value(ep, r)} — {direction(ep, uid)}"
+        href = url(ep, "area", room=s) if s and view == "item" else url(ep, "item", item=r["item"])
+        out.append(f'<li><a href="{escape(href)}">{escape(text)}</a></li>')
+    if not keys:
+        out.append("<li>No documented sources for this selection.</li>")
+    out.append("</ul>")
+    if view == "area":
+        nearby = [t for t in g["rooms"][room]["links"] if t in g["by_room"]]
+        out.append(
+            " · ".join(
+                f'<a href="{escape(url(ep, view, room=t))}">{escape(location(ep, t))}</a>' for t in nearby
+            )
+        )
+    out.append("</section>")
+    return "".join(out)

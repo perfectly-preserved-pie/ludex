@@ -24,3 +24,9 @@ htmlcov/
 
 .ipynb_checkpoints/
 .codex
+
+# Private Xenosaga disc archive and exports
+.xenosaga/
+*.7z
+*.iso
+*.zpk

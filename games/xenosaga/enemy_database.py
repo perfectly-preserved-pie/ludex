@@ -164,6 +164,7 @@ layout = html.Div(
         dcc.Markdown(
             "Select an episode tab and use the column filters to search, sort, and compare enemy stats."
         ),
+        html.P([dcc.Link("Find Episode III item sources", href="/xenosaga/items"), " · ", dcc.Link("Trilogy room checklists", href="/xenosaga/items?view=area")]),
         dbc.Tabs(
             id="xenosaga-tabs",
             active_tab="ep1",

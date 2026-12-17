@@ -25,6 +25,7 @@ from helpers.seo import (
     build_social_head_metadata,
 )
 from helpers.analytics import ANALYTICS_STORES, register_analytics
+from games.xenosaga.guide import PATH as GUIDE_PATH, initial_html as guide_html
 from games.xenosaga.seo import (
     XENOSAGA_DESCRIPTION,
     XENOSAGA_LICENSE_PATH,
@@ -80,9 +81,12 @@ class LudexDash(dash.Dash):
                         },
                     )
                 kwargs["metas"] += build_page_structured_data(page, *entities)
+                initial = build_initial_page(page, public_pages())
+                if request.path == GUIDE_PATH:
+                    initial = initial.replace("</main>", guide_html(request.args.to_dict()) + "</main>")
                 kwargs["app_entry"] = (
                     '<div id="react-entry-point">'
-                    f'{build_initial_page(page, public_pages())}</div>'
+                    f'{initial}</div>'
                 )
 
         if has_request_context() and request.path == XENOSAGA_PATH:
@@ -307,6 +311,10 @@ Canonical site: {SITE_ORIGIN}/
 - [Episode I Enemies FAQ](https://gamefaqs.gamespot.com/ps2/519264-xenosaga-episode-i-der-wille-zur-macht/faqs/22927)
 - [Episode II Enemy FAQ](https://www.ign.com/articles/2005/04/06/xenosaga-episode-ii-jenseits-von-gut-und-bose-enemy-faq-545281)
 - [Episode III Enemy FAQ](https://gamefaqs.gamespot.com/ps2/929933-xenosaga-episode-iii-also-sprach-zarathustra/faqs/45192)
+
+## Xenosaga Trilogy Field Guide
+
+- [Item Finder]({SITE_ORIGIN}/xenosaga/items) lists shops, prices, enemy drops, steals, field pickups and room checklists across all three episodes.
 
 ## Clair Obscur: Expedition 33
 
