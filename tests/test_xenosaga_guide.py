@@ -108,3 +108,18 @@ def test_equipment_uses_verified_roster_names(client):
     assert "Character 1, Character" not in episode1
     episode3 = client.get("/xenosaga/items?episode=3&item=weapon%3A81").text
     assert "Equipable by · Jr." in episode3
+
+
+def test_ko_guard_effect_and_equipment(client):
+    html = client.get("/xenosaga/items?episode=1&view=ability&ability=skill%3A16").text
+    assert "Protects against instant KO effects." in html
+    assert "Defibrillator Vest" in html and "item=accessory%3A82" in html
+
+
+def test_episode_one_separate_help_tables(client):
+    abilities = GAMES["1"]["abilities"]
+    assert all(entry["note"] for key, entry in abilities.items() if key.startswith(("skill:", "ether:")))
+    prayer = client.get("/xenosaga/items?episode=1&view=ability&ability=ether%3A40").text
+    assert "Adds a randomly selected item to your inventory." in prayer
+    med_kit = client.get("/xenosaga/items?episode=1&item=item%3A1").text
+    assert "Small HP recovery" in med_kit

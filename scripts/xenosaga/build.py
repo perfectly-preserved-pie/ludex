@@ -10,7 +10,8 @@ from pathlib import Path
 from archive import ROOT
 from battle_details import ability_catalog, equipment_users, item_details
 from progression import progression
-from field import actors, encounter_codes, forest_stock
+from episode1_effects import item_help
+from field import SRC, actors, encounter_codes, forest_stock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from build_xenosaga_item_sources import CATEGORIES, read_table
@@ -154,6 +155,7 @@ def build(db, ep):
     users = equipment_users(ep, lambda path: table(ep, path))
     abilities = ability_catalog(ep, lambda path: table(ep, path), users)
     details = {}
+    help_texts = item_help(SRC / "x1") if ep == 1 else {}
     rooms = {}
     sources = {}
     issues = []
@@ -195,7 +197,9 @@ def build(db, ep):
             if name and name not in ("-", "予備") and not name.endswith("Reserve"):
                 item = key(kind, row["id"])
                 items[item] = [name, label, row.get("price", "")]
-                detail = item_details(kind, row, abilities, users)
+                detail = item_details(
+                    kind, row, abilities, users, help_texts.get((kind, row["id"], name.casefold()), "")
+                )
                 if detail["facts"] or detail["links"]:
                     details[item] = detail
     if ep == 2:

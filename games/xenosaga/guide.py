@@ -262,11 +262,20 @@ def reference_sections(ep, view, params):
         )
     elif view == "ability":
         row = g["abilities"][key]
-        note = row["note"] or "Recorded battle data."
         facts = [("Type", row["kind"], None), *ability_facts(ep, key)]
+        equipment = [
+            (g["items"][item][0], "", url(ep, "item", item=item))
+            for item, details in g["item_details"].items()
+            if key in details.get("links", {})
+        ]
+        note = row["note"]
+        if not note and len(facts) == 1:
+            note = "Effect details are unavailable for this ability."
         if key.startswith("double_tech:") and key in g["items"]:
             facts.append(("How to unlock", row["name"], url(ep, "item", item=key)))
         sections.append(("Ability details", facts))
+        if equipment:
+            sections.append(("Related items", equipment))
         return key, row["name"], note, sections
     else:
         rooms = [scene for scene in g["encounters"].get(key, []) if scene in g["by_room"]]

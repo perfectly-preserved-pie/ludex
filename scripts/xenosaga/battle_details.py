@@ -2,6 +2,7 @@
 
 import re
 
+from episode1_effects import ETHERS, SKILLS
 from progression import reference_name
 
 ABILITY_TABLES = {
@@ -68,11 +69,6 @@ TARGETS = {
     "fallen": "Fallen targets",
     "enemies": "Enemies",
     "allies": "Allies",
-}
-EP1_ETHER_NOTES = {
-    "Medica": "Use this to restore HP.",
-    "Analyze": "Use this to inspect an enemy’s battle data.",
-    "Goodbye": "Use this to escape from a battle that permits escape.",
 }
 EP3_NOTES = {
     "Analyze": "Use this to inspect an enemy’s battle data.",
@@ -173,6 +169,27 @@ def effect_facts(description):
         facts.append(["Recovery", effect])
         if "for all allies" in text.lower():
             facts.append(["Targets", "All allies"])
+    recovery_tier = re.search(r"\b(HP & EP|HP|EP|FHP) recovery/(Low|Mid|High|Max)\b", text, re.I)
+    if recovery_tier:
+        stat, tier = recovery_tier.groups()
+        amounts = {"low": "Small", "mid": "Moderate", "high": "Large", "max": "Full"}
+        facts.append(["Recovery", f"{amounts[tier.lower()]} {stat.upper()} recovery"])
+    if "Revives a KO'd ally" in text:
+        facts.append(["Effect", "Revives one fallen ally"])
+    for pattern, effect in (
+        ("All Status Clear", "Clears status ailments"),
+        ("Phys Status Clear", "Clears physical status ailments"),
+        ("Psych Status Clear", "Clears mental status ailments"),
+        ("Escape from battle", "Allows escape where permitted"),
+    ):
+        if pattern in text:
+            facts.append(["Effect", effect])
+    if re.search(r"\bBoost\s*\+1\b", text):
+        facts.append(["Boost gained", "1"])
+    boost = re.search(r"Increases? (Phys Atk|Phys Def|speed) (\d+)%", text, re.I)
+    if boost:
+        stat = {"phys atk": "Physical attack", "phys def": "Physical defense", "speed": "Speed"}
+        facts.append([stat[boost[1].lower()], f"+{boost[2]}%"])
     decoder = re.fullmatch(r"Decoder to unlock Segment Address No\. (\d+)\.", text, re.I)
     if decoder:
         facts.append(["Unlocks", f"Segment Address {decoder[1]}"])
@@ -215,9 +232,11 @@ def ability_catalog(ep, tables, users):
             facts = combat_facts(dict(technique, **row), users)
             facts.extend(effect_facts(row.get("description", "")))
             note = ""
+            if ep == 1 and kind == "skill":
+                note = SKILLS.get(int(ability_id), "")
             if ep == 1 and kind == "ether":
                 facts.append(["Ether Points to learn", row["point_cost"]])
-                note = EP1_ETHER_NOTES.get(name, "")
+                note = ETHERS.get(int(ability_id), "")
             if ep == 2 and kind == "double_tech":
                 note = DOUBLE_TECH_NOTES[int(ability_id) - 1]
                 facts.extend(
@@ -244,8 +263,8 @@ def ability_catalog(ep, tables, users):
     return abilities
 
 
-def item_details(kind, row, abilities, users):
-    facts = combat_facts(row, users) + effect_facts(row.get("description", ""))
+def item_details(kind, row, abilities, users, help_text=""):
+    facts = combat_facts(row, users) + effect_facts(row.get("description", "") or help_text)
     if kind == "es_generator" and row.get("max_ep"):
         facts.append(["Max EN", row["max_ep"]])
     for i in range(1, 5):

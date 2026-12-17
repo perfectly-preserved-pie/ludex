@@ -28,3 +28,15 @@ Rooms include the forest connector. Field records count distinct scene and picku
 | 3 | 545 | 151 | 151 | 329 | 321 | 51 | 25 | 234 | 84 | 129 |
 
 Episode II uses a shared drop and steal pool. The guide shows its base rates. Unresolved counts include placeholders, dangling transitions, invalid quantities and out-of-bounds markers. The private problem table records empty collision sections and open boundaries separately. Indirect calls are retained in instruction. Full quest chains, exact story gates and floor assignments remain incomplete.
+
+## Item and ability details
+
+Additional details count decoded facts, original effect summaries or related ability links. Basic names, types and prices are excluded from this count.
+
+| Episode | Named abilities | Abilities with additional details | Named items | Items with additional details |
+|---|---:|---:|---:|---:|
+| 1 | 345 | 345 | 446 | 311 |
+| 2 | 445 | 361 | 221 | 85 |
+| 3 | 753 | 661 | 545 | 500 |
+
+Episode I skill and Ether summaries use the separate help tables and battle logic. Some item help entries resolve to flavor text or mechanics that the guide does not yet interpret. Episodes II and III expose descriptions in the exported tables. The guide extracts supported facts and keeps other entries on their decoded fields.
