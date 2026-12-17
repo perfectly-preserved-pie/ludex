@@ -323,3 +323,34 @@ def test_trilogy_room_navigation_and_item_link(page, live_url):
     item = page.get_by_role("combobox", name="Item", exact=True)
     item.fill("no-such-item")
     expect(page.get_by_text("No matching item")).to_be_visible()
+
+
+def test_trilogy_progression_and_enemy_rooms(page, live_url):
+    page.set_viewport_size({"width": 390, "height": 850})
+    page.goto(live_url + "/xenosaga/items?episode=3&view=character&character=1")
+    expect(page.get_by_text("Level 1 · Analyze", exact=True)).to_be_visible()
+    page.get_by_role("combobox", name="Character").click()
+    page.get_by_role("option", name="Jin", exact=True).click()
+    expect(page).to_have_url(re.compile(r"character=2$"))
+    expect(page.get_by_role("heading", name="Jin", exact=True)).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    page.goto(live_url + "/xenosaga/items?episode=3&view=area&room=2430")
+    page.get_by_text("Possible encounters and loot", exact=True).click()
+    page.get_by_role("link", name="U-TIC Soldier A", exact=True).click()
+    expect(page.get_by_role("heading", name="Possible encounter rooms")).to_be_visible()
+    page.get_by_role("link", name=re.compile("Rocky path")).click()
+    expect(page).to_have_url(re.compile(r"room=2430$"))
+
+    page.goto(live_url + "/xenosaga")
+    page.get_by_role("tab", name="Episode III", exact=True).click()
+    grid = page.locator("#xenosaga-grid")
+    episode_rows = grid.locator(".ag-row[row-id^='ep3:']")
+    expect(episode_rows.first).to_be_visible()
+    page.evaluate("""async () => {
+        const api = await dash_ag_grid.getApiAsync('xenosaga-grid');
+        api.setFilterModel({Name: {filterType: 'text', type: 'equals', filter: 'U-TIC Soldier A'}});
+    }""")
+    episode_rows.locator(".ag-cell[col-id='Name']", has_text="U-TIC Soldier A").first.click()
+    page.get_by_role("link", name="Loot and encounter rooms").click()
+    expect(page.get_by_role("heading", name="U-TIC Soldier A", exact=True)).to_be_visible()

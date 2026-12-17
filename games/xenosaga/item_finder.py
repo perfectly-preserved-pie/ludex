@@ -15,6 +15,8 @@ from games.xenosaga.guide import (
     direction,
     location,
     state,
+    reference_options,
+    reference_sections,
     title,
     url,
     value,
@@ -279,6 +281,9 @@ def find_item_sources(item, method, ep):
                         [
                             html.Strong(place),
                             direction(ep, uid),
+                            link("Enemy loot and locations →", ep, "enemy", enemy=row["enemy"])
+                            if row.get("enemy")
+                            else None,
                             link(title(ep, s) + " →", ep, "area", room=s) if s else None,
                             html.Small(availability, className=MUTED),
                             html.Details(
@@ -409,7 +414,7 @@ def encounters(ep, scene):
             if r.get("enemy") == name:
                 label = f"{r['method']} · {g['items'][r['item']][0]} {value(ep, r)}"
                 rewards.append(html.Li(link(label, ep, "item", item=r["item"])))
-        lines.append(html.Section([html.Strong(name), html.Ul(rewards)]))
+        lines.append(html.Section([link(name, ep, "enemy", enemy=name), html.Ul(rewards)]))
     return html.Details(
         [
             html.Summary("Possible encounters and loot"),
@@ -636,14 +641,56 @@ def chapter_list(step, spoilers, ep):
     return out
 
 
+def reference_view(ep, view, params):
+    key, name, note, sections = reference_sections(ep, view, params)
+    return [
+        dcc.Store(id="xs-reference-view", data=view),
+        dmc.Select(
+            id="xs-reference",
+            label="Character" if view == "character" else "Enemy",
+            data=[{"value": key, "label": label} for key, label in reference_options(ep, view).items()],
+            value=key,
+            searchable=True,
+            allowDeselect=False,
+        ),
+        html.H2(name),
+        html.P(note, className=MUTED),
+        *[
+            html.Section(
+                [
+                    html.H3(title),
+                    html.Ul(
+                        [
+                            html.Li(
+                                [
+                                    dcc.Link(label, href=href) if href else html.Strong(label),
+                                    html.Small(detail, className=MUTED) if detail else None,
+                                ],
+                                className="xs3-finder-source-text",
+                            )
+                            for label, detail, href in entries
+                        ]
+                    ),
+                ],
+                className="xs3-finder-source-card",
+            )
+            for title, entries in sections
+        ],
+    ]
+
+
 @callback(
     Output("xs-location", "href"),
     Input("xs-room", "value", allow_optional=True),
     Input("xs-chapter", "value", allow_optional=True),
+    Input("xs-reference", "value", allow_optional=True),
+    State("xs-reference-view", "data", allow_optional=True),
     State("xs-episode", "data"),
     prevent_initial_call=True,
 )
-def change_view(room, chapter, ep):
+def change_view(room, chapter, reference, view, ep):
+    if reference and view in ("character", "enemy"):
+        return url(ep, view, **{view: reference})
     if room:
         return url(ep, "area", room=room)
     if chapter:
@@ -653,9 +700,12 @@ def change_view(room, chapter, ep):
 
 def layout(**params):
     ep, view, item, room, step = state(**params)
-    content = {"item": item_view, "area": area_view, "chapter": chapter_view}[view](
-        ep, {"item": item, "area": room, "chapter": step}[view]
-    )
+    if view in ("character", "enemy"):
+        content = reference_view(ep, view, params)
+    else:
+        content = {"item": item_view, "area": area_view, "chapter": chapter_view}[view](
+            ep, {"item": item, "area": room, "chapter": step}[view]
+        )
     return dmc.Stack(
         [
             dcc.Location(id="xs-location", refresh="callback-nav"),

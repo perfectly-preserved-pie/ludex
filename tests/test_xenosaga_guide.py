@@ -65,3 +65,15 @@ def test_hidden_items_use_the_interaction_point():
     assert "objx.move" in GAMES["2"]["sources"]["1040-6"]["ref"]
     assert "2710-93" in GAMES["3"]["by_room"]["2710"]
     assert not any(k == "2710-93" for _, k, _ in GAMES["3"]["rooms"]["2710"]["pins"])
+
+
+def test_character_progression_and_enemy_loot_first_response(client):
+    ether = client.get("/xenosaga/items?episode=1&view=character&character=3").text
+    assert "Ether evolution" in ether and "Medica" in ether
+    tech = client.get("/xenosaga/items?episode=2&view=character&character=4").text
+    assert "Ice Brand" in tech and "Jin + chaos · Stock 2" in tech
+    learning = client.get("/xenosaga/items?episode=3&view=character&character=1").text
+    assert "Level 1 · Analyze" in learning and "White Silver" in learning
+    loot = client.get("/xenosaga/items?episode=3&view=enemy&enemy=U-TIC+Soldier+A").text
+    assert "Possible encounter rooms" in loot and "room=2430" in loot
+    assert "No loot recorded for this enemy" not in loot

@@ -10,7 +10,13 @@ from urllib.parse import urlencode
 with gzip.open(Path(__file__).with_name("data") / "guide.json.gz") as file:
     GAMES = json.load(file)
 PATH = "/xenosaga/items"
-TITLES = {"item": "By item", "area": "By area", "chapter": "By chapter"}
+TITLES = {
+    "item": "By item",
+    "area": "By area",
+    "chapter": "By chapter",
+    "character": "Characters",
+    "enemy": "Enemy loot",
+}
 DEFAULTS = {
     "1": ("event_item:15", "0140", 1),
     "2": ("accessory:19", "1020", 1),
@@ -31,6 +37,7 @@ ROOM_NAMES = {
 for ep, game in GAMES.items():
     game["by_room"] = defaultdict(list)
     game["by_item"] = defaultdict(list)
+    game["enemy_loot"] = defaultdict(list)
     if ep == "3":
         game["by_room"]["2420"] = []
     game["encounters"] = defaultdict(list)
@@ -39,6 +46,8 @@ for ep, game in GAMES.items():
             game["encounters"][enemy].append(scene)
     for uid, row in game["sources"].items():
         game["by_item"][row["item"]].append(uid)
+        if row.get("enemy"):
+            game["enemy_loot"][row["enemy"]].append(uid)
         if row.get("scene"):
             game["by_room"][row["scene"]].append(uid)
 
@@ -126,9 +135,98 @@ def value(ep, row):
     return ""
 
 
+def reference_options(ep, view):
+    game = GAMES[ep]
+    if view == "character":
+        return {key: row["name"] for key, row in game["characters"].items()}
+    return {name: name for name in game["enemy_names"]}
+
+
+def reference_sections(ep, view, params):
+    """Share headings, facts and links between initial HTML and Dash."""
+    g = GAMES[ep]
+    options = reference_options(ep, view)
+    key = params.get(view)
+    if key not in options:
+        key = next(iter(options))
+    sections = []
+    if view == "character":
+        row = g["characters"][key]
+        sections.append(
+            (
+                "Base stats",
+                [
+                    (f"{label} {start}", f"Growth target {target}" if target else "", None)
+                    for label, start, target in row["stats"]
+                ],
+            )
+        )
+        if row["gear"]:
+            sections.append(
+                (
+                    "Starting equipment",
+                    [
+                        (name, "", url(ep, "item", item=item) if item else None)
+                        for name, item in row["gear"].items()
+                    ],
+                )
+            )
+        sections.extend(
+            (
+                title,
+                [
+                    (name, detail, url(ep, "item", item=item) if item else None)
+                    for name, detail, item in entries
+                ],
+            )
+            for title, entries in row["sections"].items()
+        )
+        note = (
+            f"Base record at level {row['level']}. Growth targets are the values stored in the game tables."
+        )
+    else:
+        rooms = [scene for scene in g["encounters"].get(key, []) if scene in g["by_room"]]
+        sections.append(
+            (
+                "Possible encounter rooms",
+                [(location(ep, scene), "", url(ep, "area", room=scene)) for scene in rooms]
+                or [("No encounter rooms verified in this guide.", "", None)],
+            )
+        )
+        loot = []
+        for uid in g["enemy_loot"].get(key, []):
+            row = g["sources"][uid]
+            method = "Drop or steal" if ep == "2" else row["method"]
+            detail = " · ".join(filter(None, (method, value(ep, row))))
+            loot.append((g["items"][row["item"]][0], detail, url(ep, "item", item=row["item"])))
+        sections.append(("Loot", loot or [("No loot recorded for this enemy.", "", None)]))
+        note = "Room links come from field script references. Loot chances are base rates from the battle tables."
+    return key, options[key], note, sections
+
+
 def initial_html(params):
     ep, view, item, room, step = state(**params)
     g = GAMES[ep]
+    if view in ("character", "enemy"):
+        _, name, note, sections = reference_sections(ep, view, params)
+        links = [f'<a href="{escape(url(ep, v))}">{label}</a>' for v, label in TITLES.items()]
+        links.extend(f'<a href="{escape(url(i, view))}">Episode {"I" * int(i)}</a>' for i in "123")
+        choices = reference_options(ep, view)
+        options = " · ".join(
+            f'<a href="{escape(url(ep, view, **{view: key}))}">{escape(label)}</a>'
+            for key, label in choices.items()
+        )
+        out = ["<section><nav>", " · ".join(links), "</nav>", f"<h2>{escape(name)}</h2><p>{escape(note)}</p>"]
+        for title, entries in sections:
+            out.append(f"<h3>{escape(title)}</h3><ul>")
+            for label, detail, href in entries:
+                entry = f'<a href="{escape(href)}">{escape(label)}</a>' if href else escape(label)
+                out.append(f"<li>{entry} {escape(detail)}</li>")
+            out.append("</ul>")
+        out.append(
+            f"<details><summary>Browse {escape(TITLES[view].lower())}</summary>{options}</details></section>"
+        )
+        return "".join(out)
     if view == "item":
         name = g["items"][item][0]
         keys = g["by_item"].get(item, [])

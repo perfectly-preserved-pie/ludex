@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from archive import ROOT
+from progression import progression
 from field import actors, encounter_codes, forest_stock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -487,7 +488,17 @@ def build(db, ep):
                 chance=rate,
             )
     debt = {r["id"]: int(r["debt_value"]) for r in table(ep, "quests/k2-debt")} if ep == 2 else {}
-    return dict(items=items, rooms=rooms, sources=sources, chapters=CHAPTERS[ep], debt=debt), issues
+    return dict(
+        items=items,
+        rooms=rooms,
+        sources=sources,
+        chapters=CHAPTERS[ep],
+        debt=debt,
+        characters=progression(ep, lambda path: table(ep, path), items),
+        enemy_names=sorted(
+            {r.get("name") or r.get("[name]") for r in enemies.values()} - {"", None}, key=str.casefold
+        ),
+    ), issues
 
 
 def publish(db, ep, g, issues):

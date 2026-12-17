@@ -8,6 +8,7 @@ from assets.xenosaga.load_sqlite_database import load_sqlite_database
 from dash import Input, Output, callback, callback_context, dcc, html, no_update, register_page
 from dash.exceptions import PreventUpdate
 from dash_iconify import DashIconify
+from games.xenosaga.guide import reference_options, url
 from games.xenosaga.helpers import (
     ALL_DROP_EFFECT_FIELDS,
     apply_element_style,
@@ -246,6 +247,11 @@ def open_and_populate_modal(
     details = {k: v for k, v in selected_row.items() if k != "Name" and k not in hidden_fields}
 
     content = []
+    ep = selected_row["_row_id"].split(":", 1)[0][-1]
+    enemy = next((name for name in reference_options(ep, "enemy")
+                  if name.casefold() == enemy_name.strip().casefold()), None)
+    if enemy:
+        content.append(html.P(dcc.Link("Loot and encounter rooms", href=url(ep, "enemy", enemy=enemy))))
     for key, value in details.items():
         effect_field = ALL_DROP_EFFECT_FIELDS.get(key)
         if effect_field:

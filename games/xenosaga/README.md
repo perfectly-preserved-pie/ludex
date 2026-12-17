@@ -52,6 +52,17 @@ The guide keeps the Item Finder route at `/xenosaga/items`. Start with
 [Chapter 4](/xenosaga/items?episode=3&view=chapter&chapter=4).
 Use `episode=1` or `episode=2` for the earlier games.
 
+Use `view=character` to browse character stats and progression. Episode I
+includes tech attacks and Ether evolution, Episode II includes Double Tech
+partners and Stock, and Episode III includes ability levels and starting
+equipment. The builder reads the archived battle tables through
+`scripts/xenosaga/progression.py`.
+
+Use `view=enemy` to browse enemy loot and possible encounter rooms. Enemy
+details in the enemy database link to this view when the episode and name
+match the disc exports. Encounter room links currently come from Episode
+III field scripts and cover the rooms already published in the field guide.
+
 `guide.py` reads `data/guide.json.gz` for the initial HTML and the Dash
 callbacks in `item_finder.py`. The app needs no archive, extractor or database
 connection for this guide. Area checkmarks persist in the browser by episode
