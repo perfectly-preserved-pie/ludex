@@ -151,7 +151,7 @@ def build_games_tree() -> list[dict[str, Any]]:
             {
                 "label": game.capitalize(),
                 "value": f"game:{game}",     # avoid collisions with real paths
-                "children": children,
+                "children": sorted(children, key=lambda child: child["label"].casefold()),
             }
         )
 
