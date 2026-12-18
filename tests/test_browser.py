@@ -34,23 +34,23 @@ def test_home_tree_navigation_and_theme(page, live_url):
 @pytest.mark.parametrize(
     ("label", "destination", "heading"),
     [
-        ("Item Finder", "", "Drill Passport"),
-        ("Room Maps", "?episode=1&view=area", "Woglinde"),
-        ("Chapter Guide", "?episode=1&view=chapter", "Woglinde"),
-        ("Characters", "?episode=1&view=character", "Shion"),
-        ("Enemy loot", "?episode=1&view=enemy", "Compare enemy loot"),
-        ("Abilities", "?episode=1&view=ability", "Compare abilities"),
+        ("Item Finder", "/xenosaga/item-finder", "Drill Passport"),
+        ("Room Maps", "/xenosaga/room-maps", "Woglinde"),
+        ("Chapter Guide", "/xenosaga/chapter-guide", "Woglinde"),
+        ("Characters", "/xenosaga/characters", "Shion"),
+        ("Enemy loot", "/xenosaga/enemy-loot", "Compare enemy loot"),
+        ("Abilities", "/xenosaga/abilities", "Compare abilities"),
     ],
 )
 def test_home_xenosaga_reference_menu(page, live_url, label, destination, heading):
     page.goto(live_url)
     page.locator("#games-tree").get_by_text(label, exact=True).click()
-    expect(page).to_have_url(live_url + "/xenosaga/items" + destination)
+    expect(page).to_have_url(live_url + destination)
     expect(page.get_by_role("heading", level=1, name=f"Xenosaga {label}", exact=True)).to_be_visible()
     expect(page.get_by_role("heading", name=heading, exact=True)).to_be_visible()
     page.get_by_role("link", name="Home", exact=True).click()
     page.locator("#games-tree").get_by_text("Item Finder", exact=True).click()
-    expect(page).to_have_url(live_url + "/xenosaga/items")
+    expect(page).to_have_url(live_url + "/xenosaga/item-finder")
 
 
 @pytest.mark.parametrize("episode", ["Episode I", "Episode II", "Episode III"])
@@ -267,7 +267,7 @@ def test_xenosaga_item_finder_filters_cards_and_highlights_map(page, live_url):
     browse.locator("summary").click()
     item_finder = browse.get_by_role("link", name="Item Finder")
     item_finder.click()
-    expect(page).to_have_url(live_url + "/xenosaga/items?episode=3&view=item")
+    expect(page).to_have_url(live_url + "/xenosaga/item-finder?episode=3")
 
     expect(page.get_by_role("heading", name="D-Treasure I", exact=True)).to_be_visible()
     expect(page.get_by_text("Chest off the west edge of the clearing", exact=False)).to_be_visible()
@@ -292,7 +292,7 @@ def test_xenosaga_item_finder_filters_cards_and_highlights_map(page, live_url):
     expect(map_graph).to_be_hidden()
     expect(page.get_by_role("link", name="Open room checklist →")).to_have_count(0)
 
-    page.goto(live_url + "/xenosaga/items?episode=3&view=item&item=es_disk%3A13")
+    page.goto(live_url + "/xenosaga/item-finder?episode=3&item=es_disk%3A13")
 
     chest = map_graph.locator(".scatterlayer .trace").nth(1).locator(".point")
     expect(chest).to_be_visible()
@@ -305,7 +305,7 @@ def test_xenosaga_item_finder_filters_cards_and_highlights_map(page, live_url):
 @pytest.mark.parametrize("width", [390, 1280])
 def test_trilogy_room_checklist_and_chapter(page, live_url, width):
     page.set_viewport_size({"width": width, "height": 900})
-    page.goto(live_url + "/xenosaga/items?view=area&episode=3&room=2410")
+    page.goto(live_url + "/xenosaga/room-maps?episode=3&room=2410")
     progress = page.locator("#xs-progress")
     expect(progress).to_contain_text("0 of 5")
     chest = page.locator("#xs-room-map .scatterlayer .trace").nth(1).locator(".point")
@@ -345,7 +345,7 @@ def test_trilogy_room_checklist_and_chapter(page, live_url, width):
 
 def test_trilogy_room_navigation_and_item_link(page, live_url):
     page.set_viewport_size({"width": 390, "height": 860})
-    page.goto(live_url + "/xenosaga/items?episode=3&view=area&room=2410")
+    page.goto(live_url + "/xenosaga/room-maps?episode=3&room=2410")
     expect(page.locator("#xs-room-map").get_by_text("In/Out 1", exact=True)).to_be_visible()
     expect(page.get_by_role("heading", name="Entrances and exits")).to_be_visible()
     page.get_by_text("Shop stock · Chapter 4", exact=False).click()
@@ -366,13 +366,14 @@ def test_trilogy_room_navigation_and_item_link(page, live_url):
     page.reload()
     expect(page.get_by_role("heading", name="D-Treasure I", exact=True)).to_be_visible()
     item = page.get_by_role("combobox", name="Item", exact=True)
+    item.click()
     item.fill("no-such-item")
     expect(page.get_by_text("No matching item")).to_be_visible()
 
 
 def test_trilogy_progression_and_enemy_rooms(page, live_url):
     page.set_viewport_size({"width": 390, "height": 850})
-    page.goto(live_url + "/xenosaga/items?episode=3&view=character&character=1")
+    page.goto(live_url + "/xenosaga/characters?episode=3&character=1")
     expect(page.get_by_text("Level 1 · Analyze", exact=True)).to_be_visible()
     page.get_by_role("combobox", name="Character").click()
     page.get_by_role("option", name="Jin", exact=True).click()
@@ -380,7 +381,7 @@ def test_trilogy_progression_and_enemy_rooms(page, live_url):
     expect(page.get_by_role("heading", name="Jin", exact=True)).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
-    page.goto(live_url + "/xenosaga/items?episode=3&view=area&room=2430")
+    page.goto(live_url + "/xenosaga/room-maps?episode=3&room=2430")
     page.get_by_text("Possible encounters and loot", exact=True).click()
     page.get_by_role("link", name="U-TIC Soldier A", exact=True).click()
     expect(page.get_by_role("heading", name="Possible encounter rooms")).to_be_visible()
@@ -403,20 +404,20 @@ def test_trilogy_progression_and_enemy_rooms(page, live_url):
 
 def test_trilogy_ability_and_item_disclosures(page, live_url):
     page.set_viewport_size({"width": 390, "height": 850})
-    page.goto(live_url + "/xenosaga/items?episode=1&view=character&character=3")
+    page.goto(live_url + "/xenosaga/characters?episode=1&character=3")
     knuckle = page.get_by_role("link", name="Knuckle", exact=True)
     knuckle.focus()
     expect(page.get_by_role("tooltip")).to_contain_text("Strike")
     knuckle.press("Enter")
-    expect(page).to_have_url(re.compile(r"view=ability&ability=knuckle$"))
+    expect(page).to_have_url(re.compile(r"/xenosaga/abilities\?episode=1&ability=knuckle$"))
     expect(page.get_by_role("heading", name="Knuckle", exact=True)).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
-    page.goto(live_url + "/xenosaga/items?episode=2&view=item&item=item%3A1")
+    page.goto(live_url + "/xenosaga/item-finder?episode=2&item=item%3A1")
     expect(page.get_by_role("heading", name="Item details", exact=True)).to_be_visible()
     expect(page.get_by_text("25% of maximum HP", exact=True)).to_be_visible()
 
-    page.goto(live_url + "/xenosaga/items?episode=3&view=enemy&enemy=U-TIC+Soldier+A")
+    page.goto(live_url + "/xenosaga/enemy-loot?episode=3&enemy=U-TIC+Soldier+A")
     potion = page.get_by_role("link", name="Med Kit L", exact=True)
     potion.focus()
     expect(page.get_by_role("tooltip")).to_contain_text("Full HP recovery")
@@ -424,9 +425,39 @@ def test_trilogy_ability_and_item_disclosures(page, live_url):
     expect(page.get_by_role("heading", name="Med Kit L", exact=True)).to_be_visible()
 
 
+@pytest.mark.parametrize("width", [390, 1920])
+def test_xenosaga_ability_grid_fits_viewport_and_wraps_effects(page, live_url, width):
+    page.set_viewport_size({"width": width, "height": 850})
+    page.goto(live_url + "/xenosaga/abilities?episode=1")
+    grid = page.locator("#xs-reference-grid")
+    page.get_by_label("Search all columns").fill("AGL+1")
+    ability = grid.get_by_role("button", name="Details for AGL+1", exact=True)
+    expect(ability).to_be_visible()
+    assert grid.bounding_box()["width"] > width - 120
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    page.evaluate("""async () => {
+        const api = await dash_ag_grid.getApiAsync('xs-reference-grid');
+        api.ensureColumnVisible('effect');
+    }""")
+    effect = grid.get_by_role("row", name=re.compile(r"Details for AGL\+1")).locator(".ag-cell[col-id='effect']")
+    expect(effect).to_have_text("Agility rises by 1. A matching accessory doubles the bonus.")
+    assert effect.evaluate("""(cell, shouldWrap) => {
+        const text = document.createRange();
+        text.selectNodeContents(cell);
+        const lines = [...text.getClientRects()];
+        const bounds = cell.getBoundingClientRect();
+        return lines.length >= (shouldWrap ? 2 : 1) && lines.every(line =>
+            line.right <= bounds.right && line.bottom <= bounds.bottom
+        );
+    }""", width == 390)
+    effect.click()
+    expect(page.get_by_role("dialog").get_by_role("heading", name="AGL+1", exact=True)).to_be_visible()
+
+
 def test_xenosaga_comparison_grids(page, live_url):
     page.set_viewport_size({"width": 390, "height": 850})
-    page.goto(live_url + "/xenosaga/items?episode=1&view=ability")
+    page.goto(live_url + "/xenosaga/abilities?episode=1")
     grid = page.locator("#xs-reference-grid")
     search = page.get_by_label("Search all columns")
     expect(grid.get_by_role("columnheader", name="EP", exact=True)).to_be_attached()
@@ -446,13 +477,13 @@ def test_xenosaga_comparison_grids(page, live_url):
     expect(ability).to_have_text("Cherry Bomb")
     expect(grid.locator(".ag-cell[col-id='power']").first).to_have_text("18")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    ability.click()
+    ability.press("Enter")
     modal = page.get_by_role("dialog")
     expect(modal.get_by_role("heading", name="Cherry Bomb")).to_be_visible()
     expect(modal.get_by_text("Fire", exact=True)).to_be_visible()
     modal.get_by_role("button", name="Close", exact=True).click()
     expect(search).to_have_value("Cherry Bomb")
-    expect(page).to_have_url(live_url + "/xenosaga/items?episode=1&view=ability")
+    expect(page).to_have_url(live_url + "/xenosaga/abilities?episode=1")
     search.fill("KO Guard")
     grid.get_by_role("button", name="Details for KO Guard", exact=True).click()
     expect(modal.get_by_text("Protects against instant KO effects.", exact=True)).to_be_visible()
@@ -464,7 +495,7 @@ def test_xenosaga_comparison_grids(page, live_url):
     modal.get_by_role("button", name="Close", exact=True).click()
     expect(grid).to_be_visible()
 
-    page.goto(live_url + "/xenosaga/items?episode=3&view=enemy")
+    page.goto(live_url + "/xenosaga/enemy-loot?episode=3")
     search = page.get_by_label("Search all columns")
     search.fill("no-such-loot")
     expect(grid.get_by_text("No records match your filters.")).to_be_visible()
@@ -475,7 +506,7 @@ def test_xenosaga_comparison_grids(page, live_url):
     modal = page.get_by_role("dialog")
     expect(modal.get_by_text("Full HP recovery", exact=True)).to_be_visible()
     loot_share = modal.get_by_role("link", name="Link to this row").get_attribute("href")
-    assert "view=enemy&loot=" in loot_share
+    assert loot_share.startswith("/xenosaga/enemy-loot?episode=3&loot=")
     page.goto(live_url + loot_share)
     expect(modal.get_by_role("heading", name="Med Kit L", exact=True)).to_be_visible()
     expect(modal.get_by_text("Full HP recovery", exact=True)).to_be_visible()
@@ -484,7 +515,7 @@ def test_xenosaga_comparison_grids(page, live_url):
 
 
 def test_xenosaga_ability_names_and_machine_defense(page, live_url):
-    page.goto(live_url + "/xenosaga/items?episode=2&view=ability")
+    page.goto(live_url + "/xenosaga/abilities?episode=2")
     page.get_by_label("Search all columns").fill("Ice Brand")
     ice_brand = page.get_by_role("button", name="Details for Ice Brand", exact=True)
     expect(ice_brand).to_have_count(1)
@@ -494,6 +525,8 @@ def test_xenosaga_ability_names_and_machine_defense(page, live_url):
     expect(modal.get_by_text("Single enemy", exact=True)).to_be_visible()
     modal.get_by_role("button", name="Close", exact=True).click()
     page.get_by_role("link", name="Episode III", exact=True).click()
+    expect(page).to_have_url(live_url + "/xenosaga/abilities?episode=3")
+    expect(page.locator('.xs-tabs [aria-current="page"]')).to_have_text("Episode III")
     page.get_by_label("Search all columns").fill("2x Defense vs. M")
     page.get_by_role("button", name="Details for 2x Defense vs. M", exact=True).click()
     expect(modal.get_by_text("Damage from machine-type enemies", exact=True)).to_be_visible()

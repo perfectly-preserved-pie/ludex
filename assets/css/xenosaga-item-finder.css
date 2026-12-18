@@ -4,6 +4,25 @@
   padding: clamp(1rem, 3vw, 2.5rem) 0;
 }
 
+.xs-abilities {
+  max-width: none;
+  padding-inline: clamp(0rem, 2vw, 2.5rem);
+}
+
+.xs-abilities .ag-cell-wrap-text {
+  overflow-wrap: anywhere;
+}
+
+.xs-abilities .ag-row {
+  cursor: pointer;
+}
+
+.xs-abilities .ag-cell[col-id="name"] .btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: start;
+}
+
 .xs3-finder-header h1 {
   max-width: 22ch;
   margin: .35rem 0 0;

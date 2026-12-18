@@ -7,6 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from games.xenosaga.guide import VIEW_PATHS
 from helpers.seo import (
     SITE_ORIGIN,
     SOCIAL_IMAGE_URL,
@@ -156,7 +157,7 @@ def build_xenosaga_static_html() -> str:
         "<nav aria-label=\"Xenosaga episode index\"><h2>Choose an episode</h2>"
         f"<ul>{episode_links}</ul></nav>"
         '<p><a href="/">Ludex home</a> · <a href="/xenosaga.md">Markdown edition</a> · '
-        '<a href="/xenosaga/items">Item Finder</a> · '
+        f'<a href="{VIEW_PATHS["item"]}">Item Finder</a> · <a href="{VIEW_PATHS["ability"]}">Abilities</a> · '
         f'<a href="{XENOSAGA_LICENSE_PATH}">Dataset license</a></p>'
         "</header>"
         f"{''.join(episode_tables)}"

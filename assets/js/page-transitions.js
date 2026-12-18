@@ -28,6 +28,8 @@
         const root = document.documentElement;
         root.classList.add("ludex-page-transition");
         const transition = document.startViewTransition(() => updated);
+        // Chromium rejects ready when an animation is skipped. Dash still renders the page.
+        transition.ready.catch(() => {});
         const pending = {
             cancel() {
                 transition.skipTransition();

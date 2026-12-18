@@ -58,7 +58,7 @@ def comparison_grid(ep, view, selected=None):
                 "field": "name",
                 "headerName": "Ability",
                 "cellRenderer": "XenosagaPreviewButton",
-                "flex": 2,
+                "flex": 1.5,
                 "minWidth": 165,
             },
             {"field": "kind", "headerName": "Type", "filter": SET_FILTER},
@@ -68,10 +68,10 @@ def comparison_grid(ep, view, selected=None):
                 "children": [
                     {"field": "power", "filter": NUMERIC},
                     {"field": "element", "filter": SET_FILTER},
-                    {"field": "targets"},
+                    {"field": "targets", "flex": 1.5, "minWidth": 150},
                 ],
             },
-            {"field": "effect", "minWidth": 230},
+            {"field": "effect", "flex": 3, "minWidth": 230},
         ]
         note = (
             "Power ratings use each episode’s own scale. A blank means no cost is listed for that resource."
@@ -123,6 +123,11 @@ def comparison_grid(ep, view, selected=None):
                     "floatingFilter": True,
                     "minWidth": 112,
                     "flex": 1,
+                    **(
+                        {"wrapText": True, "autoHeight": True, "wrapHeaderText": True, "autoHeaderHeight": True}
+                        if view == "ability"
+                        else {}
+                    ),
                 },
                 enableEnterpriseModules=True,
                 licenseKey=SET_LICENSE,
@@ -177,20 +182,25 @@ def preview_facts(entries):
     Output("xs-comparison-modal", "is_open"),
     Output("xs-comparison-title", "children"),
     Output("xs-comparison-body", "children"),
+    Input("xs-reference-grid", "cellClicked"),
     Input("xs-reference-grid", "cellRendererData"),
     Input("xs-comparison-close", "n_clicks"),
     State("xs-comparison-context", "data"),
     prevent_initial_call=True,
 )
-def preview_comparison(data, close, context):
+def preview_comparison(cell, button, close, context):
     if ctx.triggered_id == "xs-comparison-close":
         return False, no_update, no_update
-    if not data or not context:
+    if not context:
         raise PreventUpdate
     ep, view = context
     if ep not in GAMES or view not in COMPARISON_VIEWS:
         raise PreventUpdate
-    if data.get("colId") != ("name" if view == "ability" else "details"):
+    if "xs-reference-grid.cellRendererData" in ctx.triggered_prop_ids:
+        data = button
+    else:
+        data = cell if view == "ability" else None
+    if not data:
         raise PreventUpdate
     row = comparison_index(ep, view).get(str(data.get("rowId")))
     if row is None:

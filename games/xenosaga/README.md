@@ -46,10 +46,10 @@ I used ChatGPT to craft the regexes for me.
 
 ## Trilogy item guide
 
-The guide keeps the Item Finder route at `/xenosaga/items`. Start with
-[D-Treasure I](/xenosaga/items?episode=3&view=item&item=es_disk%3A13),
-[Old Miltia Forest](/xenosaga/items?episode=3&view=area&room=2410), or
-[Chapter 4](/xenosaga/items?episode=3&view=chapter&chapter=4).
+The trilogy guide starts at `/xenosaga/item-finder`. Try
+[D-Treasure I](/xenosaga/item-finder?episode=3&item=es_disk%3A13),
+[Old Miltia Forest](/xenosaga/room-maps?episode=3&room=2410), or
+[Chapter 4](/xenosaga/chapter-guide?episode=3&chapter=4).
 Use `episode=1` or `episode=2` for the earlier games.
 
 Room maps label script-supported entrances **In**, exits **Out**, and
@@ -58,20 +58,20 @@ the route list. Unpositioned routes remain in the list. Episode II has
 positioned arrivals where a return transition identifies the marker.
 Episode III has positioned jump points and destination entry markers.
 
-Use `view=character` to browse character stats and progression. Episode I
+Use [Characters](/xenosaga/characters) to browse character stats and progression. Episode I
 includes tech attacks and Ether evolution, Episode II includes Double Tech
 partners and Stock, and Episode III includes ability levels and starting
 equipment. The builder reads the archived battle tables through
 `scripts/xenosaga/progression.py`.
 
 Hover over or focus an ability or loot link for a short preview.
-Open the link to see its full details. The searchable `view=ability` reference includes named combat
+Open the link to see its full details. The searchable [Abilities reference](/xenosaga/abilities) includes named combat
 records beyond the character lists. Use **Item details** on an item page
 to inspect equipment stats, recovery effects and related skills. The builder
 projects known mechanics and selected original explanations through
 `scripts/xenosaga/battle_details.py`. Some records have only basic fields.
 
-Use `view=enemy` to browse enemy loot and possible encounter rooms. Enemy
+Use [Enemy loot](/xenosaga/enemy-loot) to browse enemy loot and possible encounter rooms. Enemy
 details in the enemy database link to this view when the episode and name
 match the disc exports. Encounter room links currently come from Episode
 III field scripts and cover the rooms already published in the field guide.

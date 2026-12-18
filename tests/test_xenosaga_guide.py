@@ -46,9 +46,9 @@ def test_clearing_matches_previous_schematic_and_shared_stock():
 
 
 def test_guide_first_response_and_spoilers(client):
-    assert "Drill Passport" in client.get("/xenosaga/items").text
-    assert "Power Shield" in client.get("/xenosaga/items?episode=2&view=area&room=1020").text
-    chapter = client.get("/xenosaga/items?episode=3&view=chapter&chapter=4").text
+    assert "Drill Passport" in client.get("/xenosaga/item-finder").text
+    assert "Power Shield" in client.get("/xenosaga/room-maps?episode=2&room=1020").text
+    chapter = client.get("/xenosaga/chapter-guide?episode=3&chapter=4").text
     assert "D-Treasure I" in chapter and "west edge" in chapter
     assert "Michtam" not in chapter and "Later stock" not in chapter
     assert state(episode="0", room="missing", chapter="-1") == state()
@@ -74,24 +74,24 @@ def test_hidden_items_use_the_interaction_point():
 
 
 def test_character_progression_and_enemy_loot_first_response(client):
-    ether = client.get("/xenosaga/items?episode=1&view=character&character=3").text
+    ether = client.get("/xenosaga/characters?episode=1&character=3").text
     assert "Ether evolution" in ether and "Medica" in ether
-    tech = client.get("/xenosaga/items?episode=2&view=character&character=4").text
+    tech = client.get("/xenosaga/characters?episode=2&character=4").text
     assert "Ice Brand" in tech and "Jin + chaos · Stock 2" in tech
-    learning = client.get("/xenosaga/items?episode=3&view=character&character=1").text
+    learning = client.get("/xenosaga/characters?episode=3&character=1").text
     assert "Level 1 · Analyze" in learning and "White Silver" in learning
-    loot = client.get("/xenosaga/items?episode=3&view=enemy&enemy=U-TIC+Soldier+A").text
+    loot = client.get("/xenosaga/enemy-loot?episode=3&enemy=U-TIC+Soldier+A").text
     assert "Possible encounter rooms" in loot and "room=2430" in loot
     assert "No loot recorded for this enemy" not in loot
 
 
 def test_ability_and_item_details_first_response(client):
-    character = client.get("/xenosaga/items?episode=1&view=character&character=3").text
+    character = client.get("/xenosaga/characters?episode=1&character=3").text
     assert "Knuckle" in character and "ability=knuckle" in character
     assert "Damage attributes Strike" in character
-    ability = client.get("/xenosaga/items?episode=3&view=ability&ability=special_attack%3A2").text
+    ability = client.get("/xenosaga/abilities?episode=3&ability=special_attack%3A2").text
     assert "Lock Shot" in ability and "Base cost (Boost Stock)" in ability and "Seal Boost" in ability
-    item = client.get("/xenosaga/items?episode=2&view=item&item=item%3A1").text
+    item = client.get("/xenosaga/item-finder?episode=2&item=item%3A1").text
     assert "Item details" in item and "25% of maximum HP" in item
     for ep, game in GAMES.items():
         for character in game["characters"].values():
@@ -103,15 +103,15 @@ def test_ability_and_item_details_first_response(client):
 
 
 def test_equipment_uses_verified_roster_names(client):
-    episode1 = client.get("/xenosaga/items?episode=1&item=accessory%3A2").text
+    episode1 = client.get("/xenosaga/item-finder?episode=1&item=accessory%3A2").text
     assert "chaos, Shion, Unidentified user, MOMO, Jr." in episode1
     assert "Character 1, Character" not in episode1
-    episode3 = client.get("/xenosaga/items?episode=3&item=weapon%3A81").text
+    episode3 = client.get("/xenosaga/item-finder?episode=3&item=weapon%3A81").text
     assert "Equipable by · Jr." in episode3
 
 
 def test_ko_guard_effect_and_equipment(client):
-    html = client.get("/xenosaga/items?episode=1&view=ability&ability=skill%3A16").text
+    html = client.get("/xenosaga/abilities?episode=1&ability=skill%3A16").text
     assert "Protects against instant KO effects." in html
     assert "Defibrillator Vest" in html and "item=accessory%3A82" in html
 
@@ -119,16 +119,16 @@ def test_ko_guard_effect_and_equipment(client):
 def test_episode_one_separate_help_tables(client):
     abilities = GAMES["1"]["abilities"]
     assert all(entry["note"] for key, entry in abilities.items() if key.startswith(("skill:", "ether:")))
-    prayer = client.get("/xenosaga/items?episode=1&view=ability&ability=ether%3A40").text
+    prayer = client.get("/xenosaga/abilities?episode=1&ability=ether%3A40").text
     assert "Adds a randomly selected item to your inventory." in prayer
-    med_kit = client.get("/xenosaga/items?episode=1&item=item%3A1").text
+    med_kit = client.get("/xenosaga/item-finder?episode=1&item=item%3A1").text
     assert "Small HP recovery" in med_kit
 
 
 def test_comparison_indexes_include_numeric_values_and_detail_links(client):
-    abilities = client.get("/xenosaga/items?episode=1&view=ability").text
+    abilities = client.get("/xenosaga/abilities?episode=1").text
     assert "Compare abilities" in abilities and "ability=" in abilities
-    loot = client.get("/xenosaga/items?episode=3&view=enemy").text
+    loot = client.get("/xenosaga/enemy-loot?episode=3").text
     assert "Compare enemy loot" in loot and "Base chance" in loot and "item=" in loot
 
 

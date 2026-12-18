@@ -12,7 +12,10 @@
             type: "button",
             className: "btn btn-sm btn-link p-0",
             "aria-label": "Details for " + data.name,
-            onClick: () => setData(true),
+            onClick: (event) => {
+                // The grid already handles mouse clicks on ability cells.
+                if (colDef.field !== "name" || event.detail === 0) setData(true);
+            },
         }, label);
     };
 })();

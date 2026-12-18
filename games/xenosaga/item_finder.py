@@ -1,6 +1,7 @@
 """Ludex trilogy guide. Rendering uses only the published archive projection."""
 
 from collections import Counter, defaultdict
+from functools import partial
 
 import dash_bootstrap_components as dbc
 import dash_mantine_components as dmc
@@ -11,12 +12,12 @@ from dash.exceptions import PreventUpdate
 from games.xenosaga.comparison_grid import comparison_grid
 from games.xenosaga.guide import (
     GAMES,
-    PATH,
     REFERENCE_VIEWS,
     ability_facts,
     ability_key,
     item_facts,
     VIEW_NAMES,
+    VIEW_PATHS,
     direction,
     location,
     state,
@@ -831,15 +832,30 @@ def layout(**params):
                 ]
             ),
         ],
-        className="xs3-finder",
+        className="xs3-finder xs-abilities" if view == "ability" else "xs3-finder",
     )
 
 
-register_page(
-    __name__,
-    path=PATH,
-    name="Item Finder",
-    title="Xenosaga Item Finder | Ludex",
-    description="Find items across Xenosaga Episodes I, II and III with shop prices, drops, steals, room maps and chapter checklists.",
-    layout=layout,
-)
+def guide_layout(view, /, **params):
+    return layout(**(params | {"view": view}))
+
+
+DESCRIPTIONS = {
+    "item": "Find items across the Xenosaga trilogy with shop prices, drops, steals and field pickups.",
+    "area": "Browse Xenosaga room maps with pickups, exits and encounters.",
+    "chapter": "Follow Xenosaga chapter checklists for pickups, shops and rewards.",
+    "character": "Browse character stats, progression and starting equipment across the Xenosaga trilogy.",
+    "ability": "Compare abilities, costs, power, targets and effects across Xenosaga Episodes I, II and III.",
+    "enemy": "Compare enemy drops, steals, base chances and encounter locations across the Xenosaga trilogy.",
+}
+
+for view, path in VIEW_PATHS.items():
+    name = VIEW_NAMES[view]
+    register_page(
+        f"{__name__}.{view}",
+        path=path,
+        name=name,
+        title=f"Xenosaga {name} | Ludex",
+        description=DESCRIPTIONS[view],
+        layout=partial(guide_layout, view),
+    )

@@ -25,9 +25,8 @@ from helpers.seo import (
     build_social_head_metadata,
 )
 from helpers.analytics import ANALYTICS_STORES, register_analytics
-from games.xenosaga.guide import DEFAULT_EPISODE, PATH as GUIDE_PATH, VIEW_NAMES as GUIDE_VIEW_NAMES
+from games.xenosaga.guide import VIEW_PATHS
 from games.xenosaga.guide import initial_html as guide_html
-from games.xenosaga.guide import url as guide_url
 from games.xenosaga.seo import (
     XENOSAGA_DESCRIPTION,
     XENOSAGA_LICENSE_PATH,
@@ -40,6 +39,8 @@ from games.xenosaga.seo import (
     xenosaga_dataset_entity,
 )
 
+
+GUIDE_VIEWS_BY_PATH = {path: view for view, path in VIEW_PATHS.items()}
 
 LEGACY_DASH_CHUNK_PATH = re.compile(
     r"^/_dash-component-suites/dash/dcc/\d+\.(async-[A-Za-z0-9_-]+\.js(?:\.map)?)$"
@@ -84,8 +85,10 @@ class LudexDash(dash.Dash):
                     )
                 kwargs["metas"] += build_page_structured_data(page, *entities)
                 initial = build_initial_page(page, public_pages())
-                if request.path == GUIDE_PATH:
-                    initial = initial.replace("</main>", guide_html(request.args.to_dict()) + "</main>")
+                if request.path in GUIDE_VIEWS_BY_PATH:
+                    params = request.args.to_dict()
+                    params["view"] = GUIDE_VIEWS_BY_PATH[request.path]
+                    initial = initial.replace("</main>", guide_html(params) + "</main>")
                 kwargs["app_entry"] = (
                     '<div id="react-entry-point">'
                     f'{initial}</div>'
@@ -135,12 +138,6 @@ def build_games_tree() -> list[dict[str, Any]]:
     for game, pages in sorted(games.items(), key=lambda kv: kv[0]):
         children: list[dict[str, Any]] = []
         for page in sorted(pages, key=lambda p: p["name"]):
-            if page["path"] == GUIDE_PATH:
-                children.extend(
-                    {"label": label, "value": GUIDE_PATH if view == "item" else guide_url(DEFAULT_EPISODE, view)}
-                    for view, label in GUIDE_VIEW_NAMES.items()
-                )
-                continue
             children.append(
                 {
                     "label": page["name"],   # must be JSON-serializable (string)
@@ -322,7 +319,8 @@ Canonical site: {SITE_ORIGIN}/
 
 ## Xenosaga items, maps and progression
 
-- [Item Finder]({SITE_ORIGIN}/xenosaga/items) lists shops, prices, enemy drops, steals, field pickups and room checklists across all three episodes.
+- [Item Finder]({SITE_ORIGIN}{VIEW_PATHS['item']}) lists shops, prices, enemy drops, steals, field pickups and room checklists across all three episodes.
+- [Abilities]({SITE_ORIGIN}{VIEW_PATHS['ability']}) compares combat abilities, costs, targets and effects across all three episodes.
 
 ## Clair Obscur: Expedition 33
 

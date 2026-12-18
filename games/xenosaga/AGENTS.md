@@ -9,7 +9,7 @@ Follow the [root crawler instructions](../../AGENTS.md) for public changes.
 
 | Task | Start here | Rebuild |
 | --- | --- | --- |
-| Initial HTML, URL defaults, directions, shared display values | `games/xenosaga/guide.py` and the `GUIDE_PATH` hook in `app.py` | Restart the app |
+| Initial HTML, URL defaults, directions, shared display values | `games/xenosaga/item-finder.py` and the `GUIDE_VIEWS_BY_PATH` hook in `app.py` | Restart the app |
 | Dash cards, filters, map, checklist or spoilers | `games/xenosaga/item_finder.py` and `assets/css/xenosaga-item-finder.css` | Restart the app |
 | Enemy database and its static page | `games/xenosaga/enemy_database.py` and `seo.py` | Restart the app |
 | Item mapping, pickups, stock, routes, hints or chapter groupings | `scripts/xenosaga/build.py`, especially `location`, `build` and `publish` | Build and report |
@@ -48,7 +48,7 @@ or commit the historical `episode3_item_sources.csv` snapshot.
 
 ## Trace a pickup before changing it
 
-Use `/xenosaga/items?episode=3&view=area&room=2410` as the reference room.
+Use `/xenosaga/room-maps?episode=3&room=2410` as the reference room.
 In Old Miltia Forest, D-Treasure I has item ID `es_disk:13` and source
 UID `2410-75`. Keep episode, item ID, scene and source UID distinct.
 Preserve leading zeroes in scene IDs and keep UIDs stable across rebuilds.

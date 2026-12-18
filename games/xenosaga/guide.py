@@ -11,7 +11,14 @@ from urllib.parse import urlencode
 
 with gzip.open(Path(__file__).with_name("data") / "guide.json.gz") as file:
     GAMES = json.load(file)
-PATH = "/xenosaga/items"
+VIEW_PATHS = {
+    "item": "/xenosaga/item-finder",
+    "area": "/xenosaga/room-maps",
+    "chapter": "/xenosaga/chapter-guide",
+    "character": "/xenosaga/characters",
+    "ability": "/xenosaga/abilities",
+    "enemy": "/xenosaga/enemy-loot",
+}
 DEFAULT_EPISODE = "1"
 VIEW_NAMES = {
     "item": "Item Finder",
@@ -89,7 +96,7 @@ def url(ep, view, **params):
     if view == "ability" and "ability" in params:
         key = params["ability"]
         params["ability"] = GAMES[ep]["ability_slugs"].get(key, key)
-    return PATH + "?" + urlencode(dict(episode=ep, view=view, **params))
+    return VIEW_PATHS[view] + "?" + urlencode(dict(episode=ep, **params))
 
 
 def ability_key(ep, selected):
