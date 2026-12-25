@@ -33,6 +33,8 @@ from games.xenosaga.guide import (
 from games.xenosaga.navigation import browse_menu
 
 PINS = {
+    "NPC": ("circle", "#76d8ad", "NPCs"),
+    "Panache": ("circle", "#76d8ad", "Panache"),
     "Chest": ("diamond", "#f6c57b", "Chests"),
     "Treasure": ("diamond", "#f6c57b", "Breakables"),
     "Pickup": ("circle", "#76d8ad", "Pickups"),

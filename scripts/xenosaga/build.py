@@ -11,7 +11,7 @@ from archive import ROOT
 from battle_details import ability_catalog, equipment_users, item_details
 from progression import progression
 from episode1_effects import item_help
-from field import SRC, actors, encounter_codes, forest_stock
+from field import SRC, actors, encounter_codes, forest_stock, panache_rewards, reward_context
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from build_xenosaga_item_sources import CATEGORIES, read_table
@@ -275,6 +275,10 @@ def build(db, ep):
             bound = {
                 a[5]: a[0] for _, m, a in calls if m == "uwamono.setKowaremonoAll" and len(a) >= 6 and a[5]
             }
+        speakers = {}
+        if any(m in ("runtime.setItem", "runtime.Item", "xeno/util/Runtime.addItem", "xeno/util/Runtime.addItemWin") for _, m, _ in calls):
+            export = ROOT / disc / "export"
+            speakers = reward_context(ep, export / "files" / path, export, scene)
         for pc, m, a in calls:
             ref = f"{path} +0x{pc:x}"
             if m in ("runtime.jumpPos", "runtime.jumpCF", "xeno/util/Runtime.jumpCF") and len(a) >= 2:
@@ -330,12 +334,25 @@ def build(db, ep):
                 hint = "Possible event reward. Trigger unverified."
                 if ep == 2 and a[0] == 5:
                     hint = "Double Tech unlock in the field script. Quest conditions unverified."
+                if pc in speakers and (ep, scene) != (3, "1420"):
+                    speaker, position = speakers[pc]
+                    hint = f"Nearby dialogue features {speaker}. Trigger unverified."
+                    if position:
+                        room["pins"].append(["NPC", uid, position])
                 if ep == 1 and scene == "0140" and item == "event_item:15":
                     hint = "Missable · Complete Holgar’s drill tutorial before leaving the Woglinde."
                 if ep == 3 and scene == "2460" and item == "item:54":
                     hint = "North of the chest, break through the bushes and shoot the nest. Collect the fallen eggs."
                     assert sum(1 for _, op, args in calls if op == m and args == a) == 3
                     qty = 3
+                if ep == 3 and scene == "1420" and item in ("weapon:23", "accessory:55"):
+                    point = panache_rewards(ROOT / disc / "export/files" / path, calls)
+                    hint = (
+                        "Talk to Panache about the legendary sword. Bring Prayer Beads and exactly one "
+                        "unequipped VB-Crimson. Choose “I have them both.” Panache gives you VB-Dawn "
+                        "and Nine Stones together."
+                    )
+                    room["pins"].append(["Panache", uid, point])
                 add(uid, item, "Reward", ref, scene=scene, quantity=qty, hint=hint)
             shop = None
             if (

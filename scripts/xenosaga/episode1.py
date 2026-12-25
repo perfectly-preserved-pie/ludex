@@ -4,7 +4,7 @@ import re
 from struct import calcsize, unpack_from
 
 
-def calls(path, bindings=None):
+def calls(path, bindings=None, messages=None):
     data = path.read_bytes()
     for magic in re.finditer(b"\xca\xfe\xba\xbe", data):
         pos = magic.start() + 8
@@ -35,6 +35,7 @@ def calls(path, bindings=None):
                     }[tag]
                 )
             pool.append(value)
+        arrays = {}
         read("HHH")
         count = read("H")
         pos += 2 * count
@@ -45,11 +46,11 @@ def calls(path, bindings=None):
                     name, size = read("HI")
                     if pool[name] == "Code":
                         length = unpack_from(">I", data, pos + 4)[0]
-                        yield from instructions(data[pos + 8 : pos + 8 + length], pool, pos + 8, bindings)
+                        yield from instructions(data[pos + 8 : pos + 8 + length], pool, pos + 8, bindings, arrays, messages)
                     pos += size
 
 
-def instructions(code, pool, start, bindings=None):
+def instructions(code, pool, start, bindings=None, arrays=None, messages=None):
     # A hidden pickup is stored in a Java instance field. A later breakable
     # constructor takes the part serial, its kind and the same field.
     fields = {}
@@ -79,6 +80,17 @@ def instructions(code, pool, start, bindings=None):
         if n <= 0:
             raise ValueError("Bad switch")
         raw = code[pc + 1 : pc + n]
+        if messages is not None and op == 181 and code[pc - 1] == 83:
+            # Java int[] message initializers end with iastore, putfield.
+            cursor = pc - 1
+            entries = {}
+            while cursor >= 4 and code[cursor] == 83:
+                load = cursor - (2 if code[cursor - 2] == 18 else 3)
+                if code[load] not in (18, 19) or code[load - 2] != 89 or not 3 <= code[load - 1] <= 8:
+                    break
+                entries[code[load - 1] - 3] = int.from_bytes(code[load + 1:cursor], "big")
+                cursor = load - 3
+            arrays[int.from_bytes(raw, "big")] = entries
         if op == 1 or 11 <= op <= 13:
             values.append(None if op == 1 else float(op - 11))
         elif 2 <= op <= 8:
@@ -94,6 +106,10 @@ def instructions(code, pool, start, bindings=None):
                 args = re.findall(r"\[*(?:L[^;]+;|.)", pool[desc].split(")")[0][1:])
                 literal = values[-len(args) :] if args and len(args) <= len(values) else None
                 name = pool[pool[owner]] + "." + pool[method]
+                if messages is not None and name == "xeno/util/Window.print" and pc >= 4:
+                    if code[pc - 4] == 180 and 3 <= code[pc - 1] <= 8:
+                        field = int.from_bytes(code[pc - 3:pc - 1], "big")
+                        messages[start + pc] = arrays.get(field, {}).get(code[pc - 1] - 3)
                 if name == "xeno/Uwamono.<init>":
                     if literal and len(literal) == 6 and code[pc + 3 : pc + 4] == b"\xb5":  # putfield
                         slot = code[pc + 4 : pc + 6]

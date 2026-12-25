@@ -187,3 +187,80 @@ def forest_stock(script, calls):
     assert any(other < p < end and m == "runtime.setNumber" and a == [391, 32768, 3, 22] for p, m, a in calls)
     assert threshold == 212
     return {"5": f"progress < {threshold}", "22": f"progress ≥ {threshold}"}
+
+
+def panache_rewards(script, calls):
+    """Resolve the forging branch and the placement before flag 247 is set."""
+    data = script.read_bytes()
+    ops = {pc: (method, args) for pc, method, args in calls}
+    (flag,) = [pc for pc, op in ops.items() if op == ("runtime.getFlag", [247]) and pc < 0x1b73]
+    branch = flag + 5  # push result, zero, equal, branch if false
+    assert data[flag + 2:branch + 1] == bytes([75, 23, 11, 66])
+    other = branch + unpack_from(">h", data, branch + 1)[0]
+    (position,) = [a for pc, m, a in calls if flag < pc < other and m == "runtime.setPos" and a[0] == 11]
+    assert ops[0x1ec9] == ("enepc.talkStart", [11])
+    # Both inventory counts must equal one. Failure skips both grants.
+    assert ops[0x1f57] == ("runtime.getItem", [1, 22])
+    assert ops[0x1f60] == ("runtime.getItem", [8, 56])
+    assert data[0x1f59:0x1f5c] == bytes([75, 24, 11])
+    assert data[0x1f62:0x1f69] == bytes([75, 24, 11, 18, 66, 0, 138])
+    assert ops[0x1fae] == ("runtime.setFlag", [247, 1])
+    assert ops[0x1fcb] == ("extalk.MsgWait", [11])
+    return [position[1] / 100, -position[3] / 100]
+
+
+def reward_context(ep, script, export, scene):
+    """Collect dialogue and unit evidence near grants, including nonliteral calls."""
+    import csv
+    import re
+
+    import episode1
+
+    stem = {1: "ST", 2: "sc", 3: ""}[ep] + scene
+    dialogue = export / f"text/scenes/{stem}.csv"
+    if not dialogue.exists():
+        return {}
+    with dialogue.open(encoding="utf-8-sig", newline="") as stream:
+        speakers = {}
+        for row in csv.DictReader(stream):
+            name = row["context"]
+            if ep == 1:
+                label = re.fullmatch(r"/\[label\(([^)]+)\)\]", row["text"])
+                if not label:
+                    continue
+                name = label[1]
+            if re.fullmatch(r"[A-Za-z][A-Za-z .’'–-]{0,35}", name) and (ep == 1 or row["text"].startswith(f"[{name}]")):
+                speakers[int(row["id"].split(":")[-1])] = name
+    data = script.read_bytes()
+    messages = {}
+    instructions = episode1.calls(script, messages=messages) if ep == 1 else calls(script, ep)
+    result = {}
+    history = []
+    placements = defaultdict(set)
+    for pc, method, args in instructions:
+        if method == "runtime.setPos" and args and len(args) >= 4 and None not in args[:4]:
+            placements[args[0]].add((args[1] / 100, -args[3] / 100))
+        if method == "talk.msgDtl" and data[pc-14:pc-12] == bytes([6, 0]):
+            messages[pc] = unpack_from("<H", data, pc-12)[0]
+        if method == "extalk.Msg" and data[pc-4] == 38 and data[pc-2:pc] == bytes([24, 26]):
+            messages[pc] = data[pc-3]
+        if method in ("runtime.Item", "runtime.setItem", "xeno/util/Runtime.addItem", "xeno/util/Runtime.addItemWin"):
+            names = set()
+            unit = None
+            started = False
+            for offset, op, params in reversed(history):
+                if pc - offset > 320 or op in ("enepc.talkEnd", "talk.check", "xeno/util/Window.destroy"):
+                    break
+                if op == "extalk.MsgWait" and params:
+                    unit = params[0] if unit is None else unit
+                if op in ("talk.msgDtl", "extalk.Msg", "xeno/util/Window.print"):
+                    if offset in messages:
+                        names.add(speakers.get(messages[offset]))
+                if op == "enepc.talkStart":
+                    started = params == [unit]
+                    break
+            if len(names) == 1 and None not in names:
+                point = next(iter(placements[unit])) if started and len(placements[unit]) == 1 else None
+                result[pc] = (next(iter(names)), point)
+        history = history[-19:] + [(pc, method, args)]
+    return result
