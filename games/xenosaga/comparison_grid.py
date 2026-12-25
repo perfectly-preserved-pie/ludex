@@ -26,7 +26,7 @@ GRID_THEME = {
 }
 
 
-def comparison_grid(ep, view, selected=None):
+def comparison_grid(ep, view, selected=None, enemy=None):
     rows = comparison_rows(ep, view)
     row = comparison_index(ep, view).get(selected)
     title, body = row_preview(ep, view, row) if row else ("", [])
@@ -114,6 +114,7 @@ def comparison_grid(ep, view, selected=None):
             dag.AgGrid(
                 id="xs-reference-grid",
                 rowData=rows,
+                filterModel={"enemy": {"filterType": "text", "type": "equals", "filter": enemy}} if enemy else {},
                 columnDefs=columns,
                 getRowId="params.data.id",
                 defaultColDef={

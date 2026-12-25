@@ -80,7 +80,7 @@ def test_character_progression_and_enemy_loot_first_response(client):
     assert "Ice Brand" in tech and "Jin + chaos · Stock 2" in tech
     learning = client.get("/xenosaga/characters?episode=3&character=1").text
     assert "Level 1 · Analyze" in learning and "White Silver" in learning
-    loot = client.get("/xenosaga/enemy-loot?episode=3&enemy=U-TIC+Soldier+A").text
+    loot = client.get("/xenosaga?episode=3&view=enemy&enemy=U-TIC+Soldier+A").text
     assert "Possible encounter rooms" in loot and "room=2430" in loot
     assert "No loot recorded for this enemy" not in loot
 
@@ -128,7 +128,7 @@ def test_episode_one_separate_help_tables(client):
 def test_comparison_indexes_include_numeric_values_and_detail_links(client):
     abilities = client.get("/xenosaga/abilities?episode=1").text
     assert "Compare abilities" in abilities and "ability=" in abilities
-    loot = client.get("/xenosaga/enemy-loot?episode=3").text
+    loot = client.get("/xenosaga?episode=3&view=enemy").text
     assert "Compare enemy loot" in loot and "Base chance" in loot and "item=" in loot
 
 

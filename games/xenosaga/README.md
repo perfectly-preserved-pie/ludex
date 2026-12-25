@@ -71,7 +71,7 @@ to inspect equipment stats, recovery effects and related skills. The builder
 projects known mechanics and selected original explanations through
 `scripts/xenosaga/battle_details.py`. Some records have only basic fields.
 
-Use [Enemy loot](/xenosaga/enemy-loot) to browse enemy loot and possible encounter rooms. Enemy
+Use [Enemy loot](/xenosaga?view=enemy) to browse enemy loot and possible encounter rooms. Enemy
 details in the enemy database link to this view when the episode and name
 match the disc exports. Encounter room links currently come from Episode
 III field scripts and cover the rooms already published in the field guide.

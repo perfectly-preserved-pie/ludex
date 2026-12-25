@@ -17,7 +17,6 @@ VIEW_PATHS = {
     "chapter": "/xenosaga/chapter-guide",
     "character": "/xenosaga/characters",
     "ability": "/xenosaga/abilities",
-    "enemy": "/xenosaga/enemy-loot",
 }
 DEFAULT_EPISODE = "1"
 VIEW_NAMES = {
@@ -96,6 +95,8 @@ def url(ep, view, **params):
     if view == "ability" and "ability" in params:
         key = params["ability"]
         params["ability"] = GAMES[ep]["ability_slugs"].get(key, key)
+    if view == "enemy":
+        return "/xenosaga?" + urlencode(dict(episode=ep, view=view, **params))
     return VIEW_PATHS[view] + "?" + urlencode(dict(episode=ep, **params))
 
 

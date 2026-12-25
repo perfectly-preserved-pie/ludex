@@ -95,6 +95,9 @@ class LudexDash(dash.Dash):
                 )
 
         if has_request_context() and request.path == XENOSAGA_PATH:
+            static_content = build_xenosaga_static_html()
+            if request.args.get("view") == "enemy":
+                static_content = guide_html(request.args.to_dict())
             kwargs["title"] = html_escape(XENOSAGA_TITLE)
             kwargs["metas"] = build_xenosaga_head_metadata(kwargs.get("metas", ""))
             kwargs["app_entry"] = (
@@ -103,7 +106,7 @@ class LudexDash(dash.Dash):
                 '<span class="xenosaga-startup-spinner" aria-hidden="true"></span>'
                 "Loading the interactive enemy database…"
                 "</div>"
-                f"{build_xenosaga_static_html()}"
+                f"{static_content}"
                 "</div>"
             )
 
@@ -436,7 +439,7 @@ def add_document_metadata(app_index: str) -> str:
                 const className = "ludex-xenosaga-loading";
                 document.documentElement.classList.add(className);
                 const finish = () => {
-                    if (document.querySelector("#xenosaga-grid")) {
+                    if (document.querySelector("#xenosaga-grid, #xs-reference-grid")) {
                         document.documentElement.classList.remove(className);
                         observer.disconnect();
                         clearTimeout(fallback);

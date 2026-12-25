@@ -38,7 +38,6 @@ def test_home_tree_navigation_and_theme(page, live_url):
         ("Room Maps", "/xenosaga/room-maps", "Woglinde"),
         ("Chapter Guide", "/xenosaga/chapter-guide", "Woglinde"),
         ("Characters", "/xenosaga/characters", "Shion"),
-        ("Enemy loot", "/xenosaga/enemy-loot", "Compare enemy loot"),
         ("Abilities", "/xenosaga/abilities", "Compare abilities"),
     ],
 )
@@ -371,6 +370,18 @@ def test_trilogy_room_navigation_and_item_link(page, live_url):
     expect(page.get_by_text("No matching item")).to_be_visible()
 
 
+def test_xenosaga_database_view_switch(page, live_url):
+    page.goto(live_url + "/xenosaga?episode=3")
+    page.get_by_role("link", name="Loot & Locations", exact=True).click()
+    expect(page.get_by_role("heading", name="Compare enemy loot")).to_be_visible()
+    page.get_by_label("Search all columns").fill("U-TIC Soldier A Med Kit L")
+    page.locator("#xs-reference-grid").get_by_role("link", name="U-TIC Soldier A").first.click()
+    expect(page.get_by_role("heading", name="Possible encounter rooms")).to_be_visible()
+    page.get_by_role("link", name="Stats", exact=True).click()
+    expect(page.locator("#xenosaga-grid .ag-cell[col-id='Name']").first).to_have_text("U-TIC Soldier A")
+    expect(page.get_by_role("link", name="Loot & Locations")).to_have_attribute("href", re.compile("episode=3&view=enemy&enemy="))
+
+
 def test_trilogy_progression_and_enemy_rooms(page, live_url):
     page.set_viewport_size({"width": 390, "height": 850})
     page.goto(live_url + "/xenosaga/characters?episode=3&character=1")
@@ -417,7 +428,7 @@ def test_trilogy_ability_and_item_disclosures(page, live_url):
     expect(page.get_by_role("heading", name="Item details", exact=True)).to_be_visible()
     expect(page.get_by_text("25% of maximum HP", exact=True)).to_be_visible()
 
-    page.goto(live_url + "/xenosaga/enemy-loot?episode=3&enemy=U-TIC+Soldier+A")
+    page.goto(live_url + "/xenosaga?episode=3&view=enemy&enemy=U-TIC+Soldier+A")
     potion = page.get_by_role("link", name="Med Kit L", exact=True)
     potion.focus()
     expect(page.get_by_role("tooltip")).to_contain_text("Full HP recovery")
@@ -495,7 +506,7 @@ def test_xenosaga_comparison_grids(page, live_url):
     modal.get_by_role("button", name="Close", exact=True).click()
     expect(grid).to_be_visible()
 
-    page.goto(live_url + "/xenosaga/enemy-loot?episode=3")
+    page.goto(live_url + "/xenosaga?episode=3&view=enemy")
     search = page.get_by_label("Search all columns")
     search.fill("no-such-loot")
     expect(grid.get_by_text("No records match your filters.")).to_be_visible()
@@ -506,7 +517,7 @@ def test_xenosaga_comparison_grids(page, live_url):
     modal = page.get_by_role("dialog")
     expect(modal.get_by_text("Full HP recovery", exact=True)).to_be_visible()
     loot_share = modal.get_by_role("link", name="Link to this row").get_attribute("href")
-    assert loot_share.startswith("/xenosaga/enemy-loot?episode=3&loot=")
+    assert loot_share.startswith("/xenosaga?episode=3&view=enemy&loot=")
     page.goto(live_url + loot_share)
     expect(modal.get_by_role("heading", name="Med Kit L", exact=True)).to_be_visible()
     expect(modal.get_by_text("Full HP recovery", exact=True)).to_be_visible()

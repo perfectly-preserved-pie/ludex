@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import urlencode
 
 import dash_ag_grid as dag
 import dash_bootstrap_components as dbc
@@ -8,7 +9,9 @@ from assets.xenosaga.load_sqlite_database import load_sqlite_database
 from dash import Input, Output, callback, callback_context, dcc, html, no_update, register_page
 from dash.exceptions import PreventUpdate
 from dash_iconify import DashIconify
-from games.xenosaga.guide import reference_options, url
+from games.xenosaga.guide import GAMES, reference_options, url
+from games.xenosaga.comparison import comparison_index
+from games.xenosaga.comparison_grid import comparison_grid
 from games.xenosaga.helpers import (
     ALL_DROP_EFFECT_FIELDS,
     apply_element_style,
@@ -77,8 +80,7 @@ title_card = dbc.Card(
             style={"margin-bottom": "0px"},
         ),
         html.P(
-            "Search, sort, or filter any column. Click anywhere on a row to view "
-            "that enemy's complete stats in a popup.",
+            "Select a stats row for battle details, or search Loot & Locations by item or enemy.",
             style={"margin-bottom": "0px"},
         ),
         html.Div(
@@ -127,22 +129,25 @@ title_card = dbc.Card(
 )
 
 
-grid = dag.AgGrid(
-    id="xenosaga-grid",
-    getRowId="params.data._row_id",
-    rowData=episode_payloads["ep1"]["rowData"],
-    columnDefs=episode_payloads["ep1"]["columnDefs"],
-    enableEnterpriseModules=True,
-    **default_grid_column_config(),
-    style={"width": "100%", "height": "calc(100vh - 330px)"},
-    dashGridOptions=default_dash_grid_options(
-        theme=ag_grid_theme,
-        # Dash's columnSize callback can run before the grid finishes its first
-        # render. Let AG Grid size the initial episode when its first rows land.
-        autoSizeStrategy={"type": "fitCellContents"},
-        tooltipShowDelay=150,
-    ),
-)
+def stats_grid(tab, enemy):
+    return dag.AgGrid(
+        id="xenosaga-grid",
+        getRowId="params.data._row_id",
+        rowData=episode_payloads[tab]["rowData"],
+        columnDefs=episode_payloads[tab]["columnDefs"],
+        filterModel={"Name": {"filterType": "text", "type": "equals", "filter": enemy}} if enemy else {},
+        enableEnterpriseModules=True,
+        **default_grid_column_config(),
+        style={"width": "100%", "height": "calc(100vh - 330px)"},
+        dashGridOptions=default_dash_grid_options(
+            theme=ag_grid_theme,
+            # Dash's columnSize callback can run before the grid finishes its first
+            # render. Let AG Grid size the initial episode when its first rows land.
+            autoSizeStrategy={"type": "fitCellContents"},
+            tooltipShowDelay=150,
+        ),
+    )
+
 
 modal = dbc.Modal(
     [
@@ -160,30 +165,87 @@ modal = dbc.Modal(
 )
 
 
-layout = html.Div(
-    [
-        title_card,
-        dcc.Markdown(
-            "Select an episode tab and use the column filters to search, sort, and compare enemy stats."
-        ),
-        html.Div(browse_menu("1", "database"), id="xenosaga-browse", className="d-flex mb-3"),
-        dbc.Tabs(
-            id="xenosaga-tabs",
-            active_tab="ep1",
-            children=[dbc.Tab(label=cfg["label"], tab_id=tab_id) for tab_id, cfg in EPISODE_TABS.items()],
+def stats_url(ep, enemy=None):
+    params = {"episode": ep}
+    if enemy:
+        params["enemy"] = enemy
+    return "/xenosaga?" + urlencode(params)
+
+
+def view_links(ep, loot, enemy=None):
+    return html.Nav(
+        [
+            html.Span(label, className="active", **{"aria-current": "page"})
+            if active else dcc.Link(label, href=href)
+            for label, active, href in (
+                ("Stats", not loot, stats_url(ep, enemy)),
+                ("Loot & Locations", loot, url(ep, "enemy", enemy=enemy) if enemy else url(ep, "enemy")),
+            )
+        ],
+        className="xs-tabs",
+        **{"aria-label": "Enemy database views"},
+    )
+
+
+def layout(episode="1", enemy=None, loot=None, **params):
+    ep = episode if episode in GAMES else "1"
+    tab = "ep" + ep
+    show_loot = params.get("view") == "enemy" or bool(loot)
+    selected = comparison_index(ep, "enemy").get(loot)
+    if selected:
+        enemy = selected["enemy"]
+    if show_loot:
+        from games.xenosaga.item_finder import reference_view
+
+        content = [
+            dcc.Location(id="xs-location", refresh="callback-nav"),
+            dcc.Store(id="xs-episode", data=ep),
+        ]
+        if enemy in reference_options(ep, "enemy") and not selected:
+            content.extend(reference_view(ep, "enemy", {"enemy": enemy}))
+        elif enemy and not selected:
+            content.extend([html.H2(enemy), html.P("No matching loot or encounter records. Clear the enemy filter to browse all rewards.")])
+        content.append(comparison_grid(ep, "enemy", loot, enemy=enemy))
+        episodes = html.Nav([
+            html.Span(cfg["label"], className="active") if key == tab
+            else dcc.Link(cfg["label"], href=url(key[-1], "enemy"))
+            for key, cfg in EPISODE_TABS.items()
+        ], className="xs-tabs", **{"aria-label": "Episodes"})
+    else:
+        episodes = dbc.Tabs(
+            id="xenosaga-tabs", active_tab=tab,
+            children=[dbc.Tab(label=cfg["label"], tab_id=key) for key, cfg in EPISODE_TABS.items()],
             className="mb-3",
-        ),
-        grid,
+        )
+        content = [dcc.Store(id="xs-stats-selection", data=[ep, enemy]), stats_grid(tab, enemy), modal]
+        if enemy and not any(row["Name"].strip().casefold() == enemy.casefold() for row in episode_payloads[tab]["rowData"]):
+            content.insert(0, html.P(f"No exact stats match for {enemy}. Clear the Name filter to browse this episode."))
+    return html.Div([
+        title_card,
+        episodes,
+        html.Div([
+            html.Div(view_links(ep, show_loot, enemy), id="xs-enemy-views"),
+            html.Div(browse_menu(ep, "database"), id="xenosaga-browse"),
+        ], className="xs-guide-toolbar my-3"),
+        *content,
         html.P(html.A("Dataset license", href=XENOSAGA_LICENSE_PATH), className="mt-3"),
-        modal,
-    ]
+    ], className="xs3-finder" if show_loot else "")
+
+
+@callback(
+    Output("xenosaga-browse", "children"),
+    Output("xs-enemy-views", "children"),
+    Input("xenosaga-tabs", "active_tab"),
+    Input("xenosaga-grid", "cellClicked"),
+    Input("xs-stats-selection", "data"),
 )
-
-
-@callback(Output("xenosaga-browse", "children"), Input("xenosaga-tabs", "active_tab"))
-def update_browse_menu(active_tab):
+def update_browse_menu(active_tab, cell, initial):
     episode = active_tab[-1] if active_tab in EPISODE_TABS else "1"
-    return browse_menu(episode, "database")
+    row = rows_by_id.get(str((cell or {}).get("rowId")), {})
+    enemy = row.get("Name") if row.get("_row_id", "").startswith("ep" + episode + ":") else None
+    if not cell and initial[0] == episode:
+        enemy = initial[1]
+    return browse_menu(episode, "database"), view_links(episode, False, enemy)
 
 
 @callback(

@@ -718,7 +718,6 @@ def reference_view(ep, view, params):
         return [comparison_grid(ep, view, params.get("loot"))]
     key, name, note, sections = reference_sections(ep, view, params)
     return [
-        link(f"Compare {VIEW_NAMES[view].lower()}", ep, view) if view == "enemy" else None,
         dcc.Store(id="xs-reference-view", data=view),
         dmc.Select(
             id="xs-reference",
@@ -771,6 +770,10 @@ def change_view(room, chapter, reference, view, ep):
 
 def layout(**params):
     ep, view, item, room, step = state(**params)
+    if view == "enemy":
+        from games.xenosaga.enemy_database import layout as database_layout
+
+        return database_layout(**params)
     if view in REFERENCE_VIEWS:
         content = reference_view(ep, view, params)
     else:
